@@ -1,0 +1,1466 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>マネー手帳 - 資産運用シミュレーション</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root{
+    --ink-900:#12161d;
+    --ink-800:#1a2029;
+    --ink-700:#252c39;
+    --ink-line:#3a4250;
+    --paper-50:#f5efe0;
+    --paper-100:#ece0c4;
+    --paper-line:#d3c39a;
+    --gold-500:#b8902f;
+    --gold-600:#8f6f22;
+    --teal-700:#2b6459;
+    --red-700:#a23b28;
+    --ink-text:#241f18;
+    --paper-mute:#786c56;
+    --light-text:#ece5d3;
+    --light-mute:#9aa2b0;
+    --font-display:'Shippori Mincho', serif;
+    --font-body:'Noto Sans JP', sans-serif;
+    --font-mono:'JetBrains Mono', monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(ellipse at top, #1c2331 0%, var(--ink-900) 55%);
+    color:var(--light-text);
+    font-family:var(--font-body);
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    padding:32px 16px 64px;
+  }
+  .app{ width:100%; max-width:720px; }
+  .eyebrow{
+    font-family:var(--font-mono);
+    letter-spacing:.24em;
+    font-size:11px;
+    color:var(--gold-500);
+    text-transform:uppercase;
+    margin-bottom:6px;
+  }
+  h1.title{
+    font-family:var(--font-display);
+    font-weight:700;
+    font-size:28px;
+    margin:0 0 4px;
+    color:var(--light-text);
+  }
+  .subtitle{ color:var(--light-mute); font-size:13.5px; margin-bottom:24px; }
+
+  .passbook{
+    background:
+      repeating-linear-gradient(var(--paper-50) 0 41px, var(--paper-line) 41px 42px),
+      var(--paper-50);
+    color:var(--ink-text);
+    border-radius:6px 6px 14px 14px;
+    box-shadow: 0 1px 0 rgba(255,255,255,.4) inset, 0 22px 40px -18px rgba(0,0,0,.65);
+    padding:28px 28px 24px;
+    position:relative;
+    overflow:hidden;
+  }
+  .passbook::before{
+    content:"";
+    position:absolute; top:0; left:0; right:0; height:8px;
+    background:linear-gradient(90deg, var(--teal-700), var(--gold-500));
+  }
+  .section-label{
+    font-family:var(--font-display);
+    font-size:15px;
+    font-weight:700;
+    color:var(--teal-700);
+    border-bottom:1px solid var(--paper-line);
+    padding-bottom:8px;
+    margin-bottom:16px;
+    display:flex;
+    align-items:baseline;
+    gap:8px;
+  }
+  .section-label .num{
+    font-family:var(--font-mono);
+    color:var(--gold-600);
+    font-size:12px;
+  }
+  .field{ margin-bottom:16px; }
+  .field label{
+    display:block; font-size:12.5px; color:var(--paper-mute);
+    margin-bottom:5px; font-weight:500;
+  }
+  .field .hint{ font-size:11.5px; color:var(--paper-mute); margin-top:4px; }
+  input[type=number], input[type=text], select{
+    width:100%; font-family:var(--font-mono); font-size:15px;
+    padding:9px 10px; border:1px solid var(--paper-line); border-radius:4px;
+    background:#fffdf6; color:var(--ink-text);
+  }
+  input:focus, select:focus{ outline:2px solid var(--gold-500); outline-offset:1px; }
+  .row2{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .choice-group{ display:flex; flex-wrap:wrap; gap:8px; }
+  .choice-btn{
+    font-family:var(--font-body); font-size:13px; padding:8px 14px;
+    border:1px solid var(--paper-line); border-radius:999px; background:#fffdf6;
+    color:var(--ink-text); cursor:pointer; transition:.12s;
+  }
+  .choice-btn:hover{ border-color:var(--gold-500); }
+  .choice-btn.selected{
+    background:var(--teal-700); border-color:var(--teal-700); color:#fff; font-weight:700;
+  }
+  .btn{
+    font-family:var(--font-body); font-weight:700; font-size:14.5px;
+    padding:12px 22px; border-radius:4px; border:none; cursor:pointer;
+    background:var(--teal-700); color:#fff; transition:.12s;
+  }
+  .btn:hover{ background:#204740; }
+  .btn:disabled{ background:#9c9484; cursor:not-allowed; }
+  .btn.gold{ background:var(--gold-500); color:#221a06; }
+  .btn.gold:hover{ background:var(--gold-600); color:#fff; }
+  .btn.ghost{ background:transparent; border:1px solid var(--ink-line); color:var(--light-mute); }
+  .actions{ margin-top:22px; display:flex; justify-content:flex-end; gap:10px; }
+  .error-box{
+    background:#f4e4de; border:1px solid var(--red-700); color:#7a2818;
+    font-size:13px; padding:10px 12px; border-radius:4px; margin-bottom:14px;
+  }
+  .preview-box{
+    background:#ece2cb; border:1px dashed var(--paper-line); border-radius:4px;
+    padding:12px 14px; font-size:13px; margin-top:10px; line-height:1.7;
+  }
+  .preview-box b{ font-family:var(--font-mono); color:var(--teal-700); }
+
+  .goal-box{
+    background:linear-gradient(#fbf6e8, #f5ecd2);
+    border:2px solid var(--gold-500); border-radius:6px;
+    padding:16px 18px; margin:16px 0;
+    box-shadow: 0 4px 14px -8px rgba(184,144,47,.5);
+  }
+  .goal-box-label{
+    font-family:var(--font-display); font-weight:700; font-size:14px;
+    color:var(--gold-600); margin-bottom:8px;
+  }
+  .goal-box label{ font-size:12.5px; color:var(--paper-mute); display:block; margin-bottom:5px; font-weight:500; }
+  .goal-box input[type=number]{
+    font-size:22px; font-weight:700; padding:10px 12px; border:1.5px solid var(--gold-500);
+  }
+  .goal-box .hint{ margin-top:8px; font-size:12px; line-height:1.7; }
+
+  /* --- 商品配分テーブル --- */
+  .alloc-table{ width:100%; border-collapse:collapse; font-size:13px; }
+  .alloc-table th{
+    text-align:left; font-size:11px; color:var(--paper-mute); font-weight:500;
+    padding:4px 6px; border-bottom:1px solid var(--paper-line);
+  }
+  .alloc-table td{ padding:7px 6px; border-bottom:1px solid #e4d8bb; vertical-align:middle; }
+  .prod-name{ font-weight:700; }
+  .prod-desc{ font-size:11px; color:var(--paper-mute); margin-top:2px; }
+  .risk-tag{
+    display:inline-block; font-family:var(--font-mono); font-size:9.5px; padding:1px 6px;
+    border-radius:3px; margin-top:3px; color:#fff;
+  }
+  .risk-low{ background:var(--teal-700); }
+  .risk-mid{ background:var(--gold-600); }
+  .risk-high{ background:var(--red-700); }
+  .alloc-input{ width:64px; text-align:right; padding:5px 6px; font-size:13px; }
+  .alloc-total{
+    font-family:var(--font-mono); font-size:14px; margin-top:12px; text-align:right;
+    padding:8px 10px; border-radius:4px;
+  }
+  .alloc-total.ok{ background:#dcece5; color:var(--teal-700); font-weight:700; }
+  .alloc-total.bad{ background:#f4e4de; color:var(--red-700); font-weight:700; }
+
+  /* --- 決算画面（通帳スタンプ） --- */
+  .ledger-head{ display:flex; justify-content:space-between; align-items:flex-start; }
+  .stamp{
+    width:64px; height:64px; border-radius:50%;
+    border:2.5px solid var(--red-700); color:var(--red-700);
+    display:flex; align-items:center; justify-content:center; flex-direction:column;
+    transform:rotate(-8deg); font-family:var(--font-display); font-weight:700;
+    opacity:.88; flex-shrink:0;
+  }
+  .stamp .yr{ font-size:20px; line-height:1; }
+  .stamp .lbl{ font-size:8px; letter-spacing:.1em; }
+  .ledger-line{
+    display:flex; justify-content:space-between; padding:6px 0;
+    border-bottom:1px dotted var(--paper-line); font-size:13.5px;
+  }
+  .ledger-line .amt{ font-family:var(--font-mono); }
+  .amt.pos{ color:var(--teal-700); }
+  .amt.neg{ color:var(--red-700); }
+  .event-box{
+    background:#f0e5cf; border-left:3px solid var(--gold-500); padding:10px 12px;
+    font-size:13px; margin:14px 0; border-radius:0 4px 4px 0;
+  }
+  .event-box.crash{ border-left-color:var(--red-700); }
+  .event-box.life{ border-left-color:var(--teal-700); background:#dfeae5; }
+  .total-line{
+    display:flex; justify-content:space-between; align-items:baseline;
+    margin-top:14px; padding-top:14px; border-top:2px solid var(--ink-text);
+  }
+  .total-line .amt{ font-family:var(--font-mono); font-size:22px; font-weight:700; }
+
+  .compare-box{
+    background:#ece2cb; border-radius:4px; padding:10px 14px; margin-top:14px;
+  }
+  .compare-row{
+    display:flex; justify-content:space-between; align-items:center; gap:10px;
+    font-size:12.5px; padding:4px 0;
+  }
+  .compare-row .amt{ font-family:var(--font-mono); white-space:nowrap; }
+  .compare-row.muted{ color:var(--paper-mute); border-top:1px dotted var(--paper-line); margin-top:2px; padding-top:8px; }
+  .tax-savings-box{
+    background:#dfeae5; border-radius:4px; padding:10px 14px; margin-top:10px;
+    border-left:3px solid var(--teal-700);
+  }
+
+  .yearly-returns{ display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  .yr-pct{
+    font-family:var(--font-mono); font-size:11px; padding:3px 7px; border-radius:3px;
+    background:#ece2cb; border:1px solid var(--paper-line);
+  }
+  .yr-pct.pos{ color:var(--teal-700); }
+  .yr-pct.neg{ color:var(--red-700); }
+
+  .holdings-grid{ display:grid; grid-template-columns:1fr 1fr; gap:4px 18px; margin-top:10px; font-size:12px; }
+  .holdings-grid .hrow{ display:flex; justify-content:space-between; border-bottom:1px dotted #e4d8bb; padding:3px 0; }
+
+  canvas#assetChart{ margin-top:18px; max-height:220px; }
+
+  .final-score{
+    text-align:center; padding:18px 0 8px;
+  }
+  .final-score .pct{
+    font-family:var(--font-mono); font-size:52px; font-weight:700; color:var(--teal-700);
+  }
+  .final-score .pct.under{ color:var(--red-700); }
+  .footer-nav{ display:flex; justify-content:space-between; margin-top:18px; }
+  .small-note{ font-size:11.5px; color:var(--light-mute); margin-top:14px; line-height:1.7; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="eyebrow">MONEY LEDGER · 資産運用シミュレーション</div>
+  <h1 class="title">マネー手帳</h1>
+  <div class="subtitle">分散投資とインフレの効果を、20年分の家計運用で体験する学習ゲーム</div>
+  <div class="passbook" id="app-root"></div>
+</div>
+
+<script>
+/* ============================================================
+   データ定義
+   ============================================================ */
+const ARCHETYPES = {
+  fast:      { g1:0.06,  g2:0.015, cap:2.6, label:'成長重視型' },
+  steady:    { g1:0.045, g2:0.012, cap:2.2, label:'安定成長型' },
+  seniority: { g1:0.035, g2:0.02,  cap:2.3, label:'年功序列型' },
+  slow:      { g1:0.025, g2:0.008, cap:1.7, label:'緩やか型' },
+};
+
+const INDUSTRIES = [
+  { id:'it',      name:'IT・情報通信',   entry:23, archetype:'fast' },
+  { id:'finance',  name:'金融・保険',     entry:24, archetype:'fast' },
+  { id:'manuf',    name:'製造業',         entry:21, archetype:'steady' },
+  { id:'trade',    name:'商社・流通',     entry:22, archetype:'steady' },
+  { id:'public',   name:'公務員',         entry:20, archetype:'seniority' },
+  { id:'edu',      name:'教育',           entry:21, archetype:'seniority' },
+  { id:'medical',  name:'医療・福祉',     entry:22, archetype:'slow' },
+  { id:'service',  name:'サービス・小売', entry:19, archetype:'slow' },
+];
+
+const JOB_TYPES = [
+  { id:'general',  name:'総合職', mult:1.0 },
+  { id:'expert',   name:'専門職', mult:1.08 },
+  { id:'clerical', name:'一般職', mult:0.88 },
+];
+
+const BONUS_MONTHS = 4; // 年間賞与 = 月給4か月分（年2回に分けて支給）
+const IDECO_MONTHLY = { it:2.3, finance:2.3, manuf:2.3, trade:2.3, public:1.2, edu:1.2, medical:2.3, service:2.3 }; // 万円/月（簡易代表値）
+
+const PRODUCTS = [
+  { id:'orcan', name:'オルカン', desc:'全世界株式インデックス。中長期の成長が期待できるが値動きは大きい', risk:'high', exp:6.5, vol:17, fee:0.10, beta:1.0 },
+  { id:'nikkei', name:'日経平均連動', desc:'国内株の代表的指数に連動。国内景気の影響を受けやすい', risk:'high', exp:5.5, vol:20, fee:0.15, beta:1.1 },
+  { id:'sp500', name:'S&P500', desc:'米国株の代表的指数。成長期待は高いが為替・市況の影響も大', risk:'high', exp:8.0, vol:18, fee:0.10, beta:1.0 },
+  { id:'jreit', name:'国内REITインデックス', desc:'不動産に間接投資。株式よりやや穏やかで分配金が魅力', risk:'mid', exp:5.0, vol:18, fee:0.30, beta:0.8 },
+  { id:'mmf', name:'MMF', desc:'短期の安全資産で運用。元本はほぼ安定', risk:'low', exp:0.8, vol:0.5, fee:0.20, beta:0.05 },
+  { id:'futsu', name:'普通預金', desc:'いつでも引き出せる待機資金。インフレに弱い', risk:'low', exp:0.02, vol:0, fee:0, beta:0 },
+  { id:'teiki', name:'定期預金(1年)', desc:'普通預金よりやや金利は高いが大きな増加は期待できない', risk:'low', exp:0.3, vol:0, fee:0, beta:0 },
+  { id:'jgbi', name:'物価連動国債', desc:'物価上昇に元本が連動する日本国債。インフレに強い', risk:'low', exp:0.3, vol:3, fee:0.10, beta:0.1, inflLinked:true },
+  { id:'usd', name:'米ドル預金(1年)', desc:'ドル金利は高めだが、為替変動の影響を受ける', risk:'mid', exp:3.5, vol:12, fee:0.05, beta:0.3 },
+  { id:'gold', name:'金(積立)', desc:'配当はないが、株安局面で強さを見せる「安全資産」', risk:'mid', exp:4.5, vol:15, fee:1.5, beta:-0.1 },
+];
+
+const REBALANCE_COUNT = { 5:1, 10:2, 15:3, 20:4 };
+
+// --- ライフイベント関連の定数 ---
+const HOME_PRICES = { // 万円、地域×エリア×建物タイプの目安相場
+  tokyo_urban_house:8000,   tokyo_urban_apartment:6500,
+  tokyo_suburb_house:5000,  tokyo_suburb_apartment:3800,
+  kansai_urban_house:5500,  kansai_urban_apartment:4200,
+  kansai_suburb_house:3200, kansai_suburb_apartment:2500,
+  other_urban_house:3200,   other_urban_apartment:2500,
+  other_suburb_house:2200,  other_suburb_apartment:1800,
+};
+const REGION_LABELS = { tokyo:'東京', kansai:'関西', other:'その他地方' };
+const AREA_LABELS = { urban:'都心部', suburb:'郊外' };
+const TYPE_LABELS = { house:'一戸建て', apartment:'マンション' };
+const DOWN_PAYMENT_RATIO = 0.2; // 頭金は物件価格の20%（固定・簡易）
+const MORTGAGE_YEARS = 35; // フラット35
+const CHILD_BIRTH_COST = 50; // 万円、出産時の一時費用の自己負担相当
+const CHILD_ANNUAL_COST = 100; // 万円/年、公立想定の平均的な養育費（22歳になるまで）
+const MARRIED_RENT_MULTIPLIER = 1.3;   // 結婚後の家賃倍率（単純に2倍にはしない＝スケールメリット）
+const MARRIED_LIVING_MULTIPLIER = 1.6; // 結婚後の生活費倍率（子供の分は別途「養育費」で計上するため、人数では変えない）
+const NISA_ANNUAL_LIMIT = 360;   // 万円、NISA年間投資枠（つみたて・成長投資を合算した簡易モデル）
+const NISA_LIFETIME_LIMIT = 1800; // 万円、NISA生涯投資枠
+const CAPITAL_GAINS_TAX_RATE = 0.20315; // 課税口座（NISA/iDeCo以外）の譲渡益・分配金への税率
+const EMERGENCY_EVENT_PROBABILITY = 0.07; // 年間、けが・病気などの突発的な出費が発生する確率
+const EMERGENCY_EVENT_COST = 30; // 万円、発生時の平均的な自己負担額（高額療養費制度適用後の目安）
+const MATERNITY_LEAVE_INCOME_RATIO = 0.67; // 育児休業給付金による手取り相当（平均的な給付率）
+
+
+const CRASH_EVENTS = [
+  '世界的な金融危機が発生し、リスク資産が大きく値下がりしました',
+  '海外で地政学的な緊張が高まり、投資家心理が悪化。株式相場が急落しました',
+  '大手金融機関の経営不安をきっかけに、市場全体が動揺しました',
+  '急激な金利上昇により、株式・REIT市場が調整局面を迎えました',
+];
+const BOOM_EVENTS = [
+  '世界景気が好調で、株式市場が大きく上昇しました',
+  '技術革新への期待から、株式相場が急騰しました',
+  '主要国の金融緩和を背景に、投資マネーが株式市場へ流入しました',
+  '企業業績の大幅な改善が続き、市場は活況を呈しました',
+];
+
+/* ============================================================
+   計算エンジン
+   ============================================================ */
+function growthMultiplier(yrs, archetypeId){
+  const a = ARCHETYPES[archetypeId];
+  yrs = Math.max(0, yrs);
+  let m = yrs <= 15 ? 1 + a.g1*yrs : 1 + a.g1*15 + a.g2*(yrs-15);
+  return Math.min(m, a.cap);
+}
+function monthlySalary(industryId, jobTypeId, age){
+  const ind = INDUSTRIES.find(i=>i.id===industryId);
+  const job = JOB_TYPES.find(j=>j.id===jobTypeId);
+  return ind.entry * growthMultiplier(age-22, ind.archetype) * job.mult;
+}
+function kyuyoKoujo(gross){
+  let k;
+  if (gross<=162.5) k = Math.max(gross*0.4, 55);
+  else if (gross<=180) k = gross*0.4-10;
+  else if (gross<=360) k = gross*0.3+8;
+  else if (gross<=660) k = gross*0.2+44;
+  else if (gross<=850) k = gross*0.1+110;
+  else k = 195;
+  return Math.min(k,195);
+}
+function incomeTax(taxable){
+  const B=[{u:195,r:.05,d:0},{u:330,r:.10,d:9.75},{u:695,r:.20,d:42.75},
+           {u:900,r:.23,d:63.6},{u:1800,r:.33,d:153.6},{u:Infinity,r:.40,d:279.6}];
+  const b = B.find(b=>taxable<=b.u);
+  return Math.max(0, taxable*b.r - b.d);
+}
+function taxAndInsurance(gross, donationDeduction){
+  const shakaiHoken = gross*0.15;
+  const koujo = kyuyoKoujo(gross);
+  let taxable = Math.max(0, gross - shakaiHoken - koujo - 48 - (donationDeduction||0));
+  const shotokuzei = incomeTax(taxable);
+  const juuminzei = taxable*0.10 + 0.5;
+  const totalTax = shotokuzei + juuminzei;
+  const netIncome = gross - shakaiHoken - totalTax;
+  return { shakaiHoken, taxable, shotokuzei, juuminzei, totalTax, netIncome };
+}
+function estimateFurusatoLimit(gross){
+  // ふるさと納税の実質負担2,000円で済む年間上限額の簡易目安（住民税所得割額の約20%＋2,000円）
+  const base = taxAndInsurance(gross, 0).taxable;
+  return Math.max(0, base*0.02 + 0.2);
+}
+function boxMuller(){
+  let u=0,v=0;
+  while(u===0) u=Math.random();
+  while(v===0) v=Math.random();
+  return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);
+}
+function simulateYearReturns(inflationPct){
+  const macroFactor = boxMuller();
+  let eventText=null, eventMult=0, isCrash=false;
+  if (macroFactor < -1.6){
+    eventText = CRASH_EVENTS[Math.floor(Math.random()*CRASH_EVENTS.length)];
+    eventMult = -9; isCrash = true;
+  } else if (macroFactor > 1.6){
+    eventText = BOOM_EVENTS[Math.floor(Math.random()*BOOM_EVENTS.length)];
+    eventMult = 9;
+  }
+  const returns = {};
+  for (const p of PRODUCTS){
+    let exp = p.inflLinked ? inflationPct + 0.3 : p.exp;
+    const idio = boxMuller()*p.vol;
+    let r = exp + p.beta*macroFactor*5 + idio - p.fee;
+    if (eventMult) r += eventMult*Math.max(p.beta,0);
+    returns[p.id] = r/100;
+  }
+  return { macroFactor, eventText, isCrash, returns };
+}
+function computeRebalanceYears(goalYears){
+  const count = REBALANCE_COUNT[goalYears];
+  const interval = Math.round(goalYears/(count+1));
+  const years = [];
+  for (let k=1;k<=count;k++) years.push(interval*k);
+  return years;
+}
+function homePriceOf(region, area, type){
+  return HOME_PRICES[`${region}_${area}_${type}`];
+}
+function flatMortgageRatePct(macroFactor){
+  // フラット35の金利をマクロ要因に連動させる簡易モデル（0.5%〜3.5%の範囲）
+  const r = 1.5 + macroFactor*0.3;
+  return Math.min(3.5, Math.max(0.5, r));
+}
+function annualMortgagePayment(principal, annualRatePct, years){
+  const r = annualRatePct/100;
+  if (r<=0) return principal/years;
+  return principal * (r*Math.pow(1+r,years)) / (Math.pow(1+r,years)-1);
+}
+function liquidateFromPortfolio(amount){
+  // 一時的な出費を賄うため、保有資産を比率に応じて取り崩す
+  const total = PRODUCTS.reduce((s,p)=>s+state.balances[p.id],0);
+  if (total<=0 || amount<=0) return 0;
+  const freed = Math.min(amount, total);
+  const ratio = freed/total;
+  PRODUCTS.forEach(p=>{ state.balances[p.id] -= state.balances[p.id]*ratio; });
+  return freed;
+}
+function fmt(n){
+  return Math.round(n).toLocaleString('ja-JP');
+}
+function fmtSigned(n){
+  const s = Math.round(n).toLocaleString('ja-JP');
+  return n>=0 ? '+'+s : s;
+}
+function fmtPct(n){
+  const s = n.toFixed(1);
+  return (n>=0?'+':'') + s + '%';
+}
+
+/* ============================================================
+   状態
+   ============================================================ */
+let state = {
+  screen:'title',
+  age:22, gender:'male', goalYears:20, targetAmount:2000, inflationRate:1,
+  industryId:'it', jobType:'general',
+  rent:8, livingCost:8,
+  allocation:{}, // productId -> weight(%) 0-100
+  year:0,
+  balances:{}, // productId -> 万円
+  history:[],
+  rebalanceYears:[],
+  furusato:0,
+  futsuOnlyBalance:0,       // 「全額普通預金だったら」の比較用
+  cumulativeContribution:0,      // 累計投資元本（名目）
+  realCumulativeContribution:0,  // 累計投資元本（実質＝投入年時点の物価で割り引いた合計）
+
+  // --- ライフイベント設定（初期設定で決める） ---
+  marriageEnabled:false, marriageAge:28, weddingCost:150, spouseAge:28, spouseIndustryId:'it',
+  childrenCount:0, childBirthAges:[],
+  homeEnabled:false, homeAge:35, homeRegion:'tokyo', homeArea:'suburb', homeType:'apartment',
+  nisaRatio:50,      // % 新規投資のうちNISA枠に回す割合（初期設定で決める）
+  idecoEnabled:false, // iDeCoに拠出するか（初期設定で決める）
+
+  // --- ライフイベント進行状況（シミュレーション中に更新） ---
+  married:false, spouseCurrentAge:0,
+  activeChildren:[], // {birthAge}
+  homePurchased:false, homePendingPurchase:false,
+  mortgage:null, // {balance, rate, annualPayment}
+  nisaLifetimeUsed:0, nisaBalance:0, // NISA生涯枠の使用累計・NISA内資産（簡易・按分管理）
+  idecoBalance:0, // iDeCo残高（目標資産額には含めない＝60歳まで引き出せないため）
+  cumulativeTaxSavings:0, // NISA/iDeCo/ふるさと納税による累計節税額
+  emergencyEventCount:0, emergencyEventTotalCost:0, // 突発的な出費（けが・病気等）の発生回数・累計額
+};
+PRODUCTS.forEach(p=>{ state.allocation[p.id]=0; state.balances[p.id]=0; });
+
+function root(){ return document.getElementById('app-root'); }
+function goto(screen){ state.screen=screen; render(); window.scrollTo({top:0,behavior:'smooth'}); }
+
+/* ============================================================
+   画面: タイトル
+   ============================================================ */
+function renderTitle(){
+  root().innerHTML = `
+    <div class="section-label"><span class="num">START</span>このゲームについて</div>
+    <p style="line-height:1.8;font-size:14px;">
+      プレイヤーは仕事を選び、家計をやりくりしながら、10種類の金融商品に資産を振り分けて
+      最長20年間の資産形成をシミュレーションします。結婚・出産・住宅購入などのライフイベントや、
+      NISA・iDeCo・ふるさと納税といった税制優遇も組み込まれています。<br>
+      分散投資がリスクをどう抑えるか、インフレが預金の実質価値をどう目減りさせるかを、
+      実際の数字の動きを通じて体感できます。
+    </p>
+    <div class="goal-box">
+      <div class="goal-box-label">🎯 ゲームの目標</div>
+      <div style="font-size:13.5px;line-height:1.8;">
+        最初に設定する<b>「目標資産額」</b>に対して、ゴール時点の資産合計が何%に達したか（<b>目標達成率</b>）で評価されます。
+        100%を超える、できるだけ高い達成率を目指しましょう。ポートフォリオの組み方次第で、結果は大きく変わります。
+      </div>
+    </div>
+    <div class="actions"><button class="btn gold" onclick="goto('setup1')">設定をはじめる →</button></div>
+  `;
+}
+
+/* ============================================================
+   画面: 初期設定1（基本情報）
+   ============================================================ */
+function renderSetup1(){
+  const rebalanceCount = REBALANCE_COUNT[state.goalYears];
+  root().innerHTML = `
+    <div class="section-label"><span class="num">1 / 5</span>基本設定</div>
+    <div class="row2">
+      <div class="field">
+        <label>開始年齢</label>
+        <input type="number" id="in-age" value="${state.age}" min="22" max="35">
+      </div>
+      <div class="field">
+        <label>性別</label>
+        <div class="choice-group">
+          ${choiceBtn('gender','male','男性')}
+          ${choiceBtn('gender','female','女性')}
+        </div>
+      </div>
+    </div>
+    <div class="field">
+      <label>ゴール期間</label>
+      <div class="choice-group">
+        ${[5,10,15,20].map(y=>choiceBtn('goalYears',y,y+'年')).join('')}
+      </div>
+      <div class="hint">選んだ期間に応じて、途中${rebalanceCount}回の資産組み替えタイミングが自動で設定されます</div>
+    </div>
+
+    <div class="goal-box">
+      <div class="goal-box-label">🎯 このゲームのゴール</div>
+      <label>目標資産額（万円）</label>
+      <input type="number" id="in-target" value="${state.targetAmount}" min="100" step="100">
+      <div class="hint">
+        現金・有価証券の合計が対象です（不動産は含みません）。<b>結婚する場合は、配偶者と合わせた「世帯」の合計額</b>が対象になります。
+      </div>
+      <div class="hint" style="margin-top:6px;">
+        ゴール時点で、この金額に対して資産合計が何%に達したか（<b>目標達成率</b>）がこのゲームの評価基準です。100%を超えて、できるだけ高い達成率を目指しましょう。
+      </div>
+    </div>
+
+    <div class="field">
+      <label>インフレ率（シミュレーション期間中、一定と仮定）</label>
+      <div class="choice-group">
+        ${[0,1,2,3].map(r=>choiceBtn('inflationRate',r,r+'%')).join('')}
+      </div>
+    </div>
+    <div id="err1"></div>
+    <div class="actions">
+      <button class="btn ghost" onclick="goto('title')">← 戻る</button>
+      <button class="btn gold" onclick="submitSetup1()">次へ：職業選択 →</button>
+    </div>
+  `;
+}
+function choiceBtn(field, value, label){
+  const sel = String(state[field])===String(value) ? 'selected' : '';
+  return `<button type="button" class="choice-btn ${sel}" onclick="setChoice('${field}','${value}')">${label}</button>`;
+}
+function setChoice(field, value){
+  const num = ['goalYears','inflationRate'];
+  state[field] = num.includes(field) ? Number(value) : value;
+  render();
+}
+function submitSetup1(){
+  state.age = Number(document.getElementById('in-age').value);
+  state.targetAmount = Number(document.getElementById('in-target').value);
+  const errBox = document.getElementById('err1');
+  if (!(state.age>=22 && state.age<=35)){
+    errBox.innerHTML = `<div class="error-box">開始年齢は22〜35歳の範囲で設定してください。</div>`; return;
+  }
+  if (!(state.targetAmount>=100)){
+    errBox.innerHTML = `<div class="error-box">目標資産額は100万円以上で設定してください。</div>`; return;
+  }
+  goto('setup2');
+}
+
+/* ============================================================
+   画面: 初期設定2（職業）
+   ============================================================ */
+function renderSetup2(){
+  const monthly = monthlySalary(state.industryId, state.jobType, state.age);
+  const gross = monthly*(12+BONUS_MONTHS);
+  root().innerHTML = `
+    <div class="section-label"><span class="num">2 / 5</span>職業選択</div>
+    <div class="field">
+      <label>業界</label>
+      <div class="choice-group">
+        ${INDUSTRIES.map(i=>choiceBtn('industryId',i.id,i.name)).join('')}
+      </div>
+    </div>
+    <div class="field">
+      <label>職種</label>
+      <div class="choice-group">
+        ${JOB_TYPES.map(j=>choiceBtn('jobType',j.id,j.name)).join('')}
+      </div>
+    </div>
+    <div class="preview-box">
+      ${state.age}歳スタート時点の月給（見込み）: <b>${monthly.toFixed(1)}万円</b><br>
+      年収（月給×12＋賞与年2回・計4か月分）: <b>${fmt(gross)}万円</b><br>
+      <span style="font-size:11.5px;color:var(--paper-mute);">給与は年齢とともに業界ごとの昇給カーブに沿って上昇します</span>
+    </div>
+    <div class="actions">
+      <button class="btn ghost" onclick="goto('setup1')">← 戻る</button>
+      <button class="btn gold" onclick="goto('setup3')">次へ：家計設定 →</button>
+    </div>
+  `;
+}
+
+/* ============================================================
+   画面: 初期設定3（家計・ふるさと納税）
+   ============================================================ */
+function renderSetup3(){
+  const monthly = monthlySalary(state.industryId, state.jobType, state.age);
+  const gross = monthly*(12+BONUS_MONTHS);
+  const donationDeduction = state.furusato>0 ? Math.max(0, state.furusato-0.2) : 0;
+  const tx = taxAndInsurance(gross, donationDeduction);
+  const livingAnnual = (state.rent+state.livingCost)*12;
+  const investable = tx.netIncome - livingAnnual - state.furusato;
+  root().innerHTML = `
+    <div class="section-label"><span class="num">3 / 5</span>家計の設定</div>
+    <div class="row2">
+      <div class="field">
+        <label>家賃（万円／月）</label>
+        <input type="number" id="in-rent" value="${state.rent}" min="0" step="0.5" oninput="updateSetup3Preview()">
+      </div>
+      <div class="field">
+        <label>生活費（万円／月・家賃以外の全て）</label>
+        <input type="number" id="in-living" value="${state.livingCost}" min="0" step="0.5" oninput="updateSetup3Preview()">
+      </div>
+    </div>
+    <div class="field">
+      <label>ふるさと納税（年間寄付額・万円）— 実質2,000円の自己負担で税額控除を受けられます</label>
+      <input type="number" id="in-furusato" value="${state.furusato}" min="0" step="0.5" oninput="updateSetup3Preview()">
+    </div>
+    <div id="err3"></div>
+    <div class="preview-box" id="setup3-preview"></div>
+    <div class="actions">
+      <button class="btn ghost" onclick="goto('setup2')">← 戻る</button>
+      <button class="btn gold" onclick="submitSetup3()">次へ：ポートフォリオ設定 →</button>
+    </div>
+  `;
+  updateSetup3Preview();
+}
+function updateSetup3Preview(){
+  const rent = Number(document.getElementById('in-rent').value)||0;
+  const living = Number(document.getElementById('in-living').value)||0;
+  const furusato = Number(document.getElementById('in-furusato').value)||0;
+  const monthly = monthlySalary(state.industryId, state.jobType, state.age);
+  const gross = monthly*(12+BONUS_MONTHS);
+  const donationDeduction = furusato>0 ? Math.max(0, furusato-0.2) : 0;
+  const tx = taxAndInsurance(gross, donationDeduction);
+  const livingAnnual = (rent+living)*12;
+  const investable = tx.netIncome - livingAnnual - furusato;
+  const furusatoLimit = estimateFurusatoLimit(gross);
+  const box = document.getElementById('setup3-preview');
+  box.innerHTML = `
+    年収 <b>${fmt(gross)}万円</b> → 社会保険料 <b>${fmt(tx.shakaiHoken)}万円</b> ／
+    所得税・住民税 <b>${fmt(tx.totalTax)}万円</b>（寄付控除 反映後）<br>
+    手取り <b>${fmt(tx.netIncome)}万円</b> － 家賃・生活費 <b>${fmt(livingAnnual)}万円</b> － 寄付 <b>${fmt(furusato)}万円</b><br>
+    年間の投資・貯蓄余力: <b style="font-size:16px;${investable<=0?'color:var(--red-700);':''}">${fmt(investable)}万円</b><br>
+    <span style="font-size:11.5px;${furusato>furusatoLimit?'color:var(--red-700);':'color:var(--paper-mute);'}">
+      ふるさと納税の実質負担2,000円で済む目安上限: 約${fmt(furusatoLimit)}万円
+      ${furusato>furusatoLimit?'（設定額が上限を超えています。超過分は控除の対象外になり、通常の寄付と同じ扱いになります）':''}
+    </span>
+  `;
+  const errBox = document.getElementById('err3');
+  if (errBox) errBox.innerHTML = '';
+}
+function submitSetup3(){
+  state.rent = Number(document.getElementById('in-rent').value);
+  state.livingCost = Number(document.getElementById('in-living').value);
+  state.furusato = Number(document.getElementById('in-furusato').value);
+  const monthly = monthlySalary(state.industryId, state.jobType, state.age);
+  const gross = monthly*(12+BONUS_MONTHS);
+  const donationDeduction = state.furusato>0 ? Math.max(0, state.furusato-0.2) : 0;
+  const tx = taxAndInsurance(gross, donationDeduction);
+  const investable = tx.netIncome - (state.rent+state.livingCost)*12 - state.furusato;
+  const errBox = document.getElementById('err3');
+  if (investable <= 0){
+    errBox.innerHTML = `<div class="error-box">家賃・生活費・寄付の合計が手取り収入を超えています。金額を見直してください。</div>`;
+    return;
+  }
+  goto('setupEvents');
+}
+
+/* ============================================================
+   画面: 初期設定4（ライフイベント）
+   ============================================================ */
+function renderSetupEvents(){
+  const n = Math.max(0, Math.min(state.age+state.goalYears-1, 99));
+  root().innerHTML = `
+    <div class="section-label"><span class="num">4 / 5</span>ライフイベント（任意）</div>
+    <p style="font-size:12.5px;color:var(--paper-mute);margin-top:-6px;">
+      結婚・出産・住宅購入は任意です。設定しなくても最後まで遊べます。
+    </p>
+
+    <div class="field">
+      <label>結婚する</label>
+      <div class="choice-group">
+        ${eventToggleBtn('marriageEnabled', true, 'する')}
+        ${eventToggleBtn('marriageEnabled', false, 'しない')}
+      </div>
+      <div class="hint">結婚する場合、以降の資産は配偶者の収入も合わせた「世帯」単位で管理します（個人ごとには分けません）。生活費・住宅ローンなども世帯の収入から支払われます。</div>
+    </div>
+    ${state.marriageEnabled ? `
+      <div class="row2">
+        <div class="field"><label>結婚する年齢</label>
+          <input type="number" id="in-marriage-age" value="${state.marriageAge}" min="${state.age+1}" max="${state.age+state.goalYears}">
+        </div>
+        <div class="field"><label>結婚費用（万円・一時的な出費・自己負担額）</label>
+          <input type="number" id="in-wedding-cost" value="${state.weddingCost}" min="0" step="10">
+          <div class="hint">平均的な金額は約150万円です（結婚式総額の全国平均344万円－ご祝儀の平均206万円。ゼクシィ結婚トレンド調査2024）。金額は自由に変更できます。</div>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field"><label>配偶者の年齢</label>
+          <input type="number" id="in-spouse-age" value="${state.spouseAge}" min="20" max="60">
+        </div>
+        <div class="field"><label>配偶者の業界（共働き想定）</label>
+          <select id="in-spouse-industry">
+            ${INDUSTRIES.map(i=>`<option value="${i.id}" ${state.spouseIndustryId===i.id?'selected':''}>${i.name}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+      <div class="hint">出産する場合、育児休業中は給付金相当で収入の約${Math.round(MATERNITY_LEAVE_INCOME_RATIO*100)}%を1年間受け取る想定です。</div>
+    ` : ''}
+
+    <div class="field" style="margin-top:22px;">
+      <label>子供の人数</label>
+      <div class="choice-group">
+        ${[0,1,2,3].map(c=>eventToggleBtn('childrenCount', c, c+'人')).join('')}
+      </div>
+    </div>
+    ${state.childrenCount>0 ? `
+      <div class="row2">
+        ${Array.from({length:state.childrenCount}).map((_,i)=>`
+          <div class="field"><label>${i+1}人目が生まれる年齢（あなたの年齢）</label>
+            <input type="number" class="in-child-age" data-idx="${i}" value="${state.childBirthAges[i]||(state.age+3+i*3)}" min="${state.age+1}" max="${state.age+state.goalYears}">
+          </div>
+        `).join('')}
+      </div>
+      <div class="hint">養育費は公立進学を想定し、1人あたり年間${CHILD_ANNUAL_COST}万円を22歳になるまで計上します。出産時に一時費用${CHILD_BIRTH_COST}万円もかかります。</div>
+    ` : ''}
+
+    <div class="field" style="margin-top:22px;">
+      <label>住宅を購入する</label>
+      <div class="choice-group">
+        ${eventToggleBtn('homeEnabled', true, 'する')}
+        ${eventToggleBtn('homeEnabled', false, 'しない')}
+      </div>
+    </div>
+    ${state.homeEnabled ? `
+      <div class="field"><label>購入する年齢</label>
+        <input type="number" id="in-home-age" value="${state.homeAge}" min="${state.age+1}" max="${state.age+state.goalYears}">
+      </div>
+      <div class="field"><label>地域</label>
+        <div class="choice-group">${Object.keys(REGION_LABELS).map(r=>eventToggleBtn('homeRegion',r,REGION_LABELS[r])).join('')}</div>
+      </div>
+      <div class="field"><label>エリア</label>
+        <div class="choice-group">${Object.keys(AREA_LABELS).map(a=>eventToggleBtn('homeArea',a,AREA_LABELS[a])).join('')}</div>
+      </div>
+      <div class="field"><label>建物タイプ</label>
+        <div class="choice-group">${Object.keys(TYPE_LABELS).map(t=>eventToggleBtn('homeType',t,TYPE_LABELS[t])).join('')}</div>
+      </div>
+      ${renderHomePreview()}
+    ` : ''}
+
+    <div id="errEvents"></div>
+    <div class="actions">
+      <button class="btn ghost" onclick="goto('setup3')">← 戻る</button>
+      <button class="btn gold" onclick="submitSetupEvents()">次へ：ポートフォリオ設定 →</button>
+    </div>
+  `;
+}
+function renderHomePreview(){
+  const price = homePriceOf(state.homeRegion, state.homeArea, state.homeType);
+  const down = Math.round(price*DOWN_PAYMENT_RATIO);
+  const loan = price-down;
+  return `
+    <div class="preview-box">
+      ${REGION_LABELS[state.homeRegion]}・${AREA_LABELS[state.homeArea]}の${TYPE_LABELS[state.homeType]}の目安価格: <b>${fmt(price)}万円</b><br>
+      頭金（${DOWN_PAYMENT_RATIO*100}%・事前に貯めておく必要があります）: <b>${fmt(down)}万円</b> ／ フラット35借入額: <b>${fmt(loan)}万円</b><br>
+      <span style="font-size:11.5px;color:var(--paper-mute);">購入後は家賃の代わりに住宅ローン返済が発生します。頭金が足りない場合は購入が自動的に翌年へ延期されます。</span>
+    </div>
+  `;
+}
+function eventToggleBtn(field, value, label){
+  const sel = state[field]===value ? 'selected' : '';
+  return `<button type="button" class="choice-btn ${sel}" onclick="setEventChoice('${field}', ${JSON.stringify(value)})">${label}</button>`;
+}
+function setEventChoice(field, value){
+  state[field] = value;
+  if (field==='childrenCount'){
+    // 人数変更時、既存の年齢配列を調整
+    const arr = state.childBirthAges.slice(0, value);
+    while (arr.length < value) arr.push(state.age+3+arr.length*3);
+    state.childBirthAges = arr;
+  }
+  render();
+}
+function submitSetupEvents(){
+  const errBox = document.getElementById('errEvents');
+  if (state.marriageEnabled){
+    state.marriageAge = Number(document.getElementById('in-marriage-age').value);
+    state.weddingCost = Number(document.getElementById('in-wedding-cost').value);
+    state.spouseAge = Number(document.getElementById('in-spouse-age').value);
+    state.spouseIndustryId = document.getElementById('in-spouse-industry').value;
+    if (!(state.marriageAge>state.age && state.marriageAge<=state.age+state.goalYears)){
+      errBox.innerHTML = `<div class="error-box">結婚する年齢は、開始年齢より後、ゴール期間内で設定してください。</div>`; return;
+    }
+  }
+  if (state.childrenCount>0){
+    const ages = [];
+    document.querySelectorAll('.in-child-age').forEach(el=>{ ages[Number(el.dataset.idx)] = Number(el.value); });
+    for (const a of ages){
+      if (!(a>state.age && a<=state.age+state.goalYears)){
+        errBox.innerHTML = `<div class="error-box">子供が生まれる年齢は、開始年齢より後、ゴール期間内で設定してください。</div>`; return;
+      }
+    }
+    state.childBirthAges = ages;
+  }
+  if (state.homeEnabled){
+    state.homeAge = Number(document.getElementById('in-home-age').value);
+    if (!(state.homeAge>state.age && state.homeAge<=state.age+state.goalYears)){
+      errBox.innerHTML = `<div class="error-box">住宅を購入する年齢は、開始年齢より後、ゴール期間内で設定してください。</div>`; return;
+    }
+  }
+  goto('setup4');
+}
+
+/* ============================================================
+   画面: 初期設定5（ポートフォリオ配分）
+   ============================================================ */
+function renderSetup4(){
+  const idecoMonthly = IDECO_MONTHLY[state.industryId] || 2.3;
+  root().innerHTML = `
+    <div class="section-label"><span class="num">5 / 5</span>初期ポートフォリオ配分</div>
+
+    <div class="field">
+      <label>NISA活用割合 — 新規投資のうちNISA口座に回す割合（非課税、年間360万円・生涯1800万円まで）</label>
+      <input type="range" id="in-nisa-ratio" min="0" max="100" step="10" value="${state.nisaRatio}"
+        oninput="document.getElementById('nisa-ratio-val').textContent=this.value; state.nisaRatio=Number(this.value);">
+      <div style="text-align:right;font-family:var(--font-mono);font-size:13px;"><span id="nisa-ratio-val">${state.nisaRatio}</span>%</div>
+      <div class="hint">残り（${100-state.nisaRatio}%）は課税口座（特定口座）で運用し、運用益に${(CAPITAL_GAINS_TAX_RATE*100).toFixed(2)}%の税がかかります。</div>
+      <div class="hint">※NISA・iDeCo・課税口座は商品構成を分けず、すべて下記の同じポートフォリオ配分で運用されます（税制優遇額だけを別枠管理する簡略化モデルです）。</div>
+    </div>
+    <div class="field">
+      <label>iDeCoに拠出する（月額${idecoMonthly}万円・所得控除あり）</label>
+      <div class="choice-group">
+        ${eventToggleBtn('idecoEnabled', true, 'する')}
+        ${eventToggleBtn('idecoEnabled', false, 'しない')}
+      </div>
+      <div class="hint">拠出額は課税所得から控除され、運用益も非課税になりますが、60歳まで引き出せないため目標資産額（現金・有価証券）には含めません。</div>
+    </div>
+
+    <p style="font-size:12.5px;color:var(--paper-mute);margin-top:18px;">
+      毎年の投資余力をどの商品にどれだけ振り分けるかを決めます。合計が100%になるよう配分してください。
+      投資に回さない分は「普通預金」に多めに振り分けてください。
+    </p>
+    ${renderAllocTable()}
+    <div class="actions">
+      <button class="btn ghost" onclick="equalAlloc()">均等に配分</button>
+      <button class="btn ghost" onclick="goto('setupEvents')">← 戻る</button>
+      <button class="btn gold" id="btn-start-sim" onclick="startSimulation()">この配分でスタート →</button>
+    </div>
+  `;
+  updateAllocTotal();
+}
+function riskClass(r){ return r==='high'?'risk-high':(r==='mid'?'risk-mid':'risk-low'); }
+function riskLabel(r){ return r==='high'?'高リスク':(r==='mid'?'中リスク':'低リスク'); }
+function renderAllocTable(){
+  return `
+    <table class="alloc-table">
+      <thead><tr><th>金融商品</th><th style="text-align:right;">配分(%)</th></tr></thead>
+      <tbody>
+        ${PRODUCTS.map(p=>`
+          <tr>
+            <td>
+              <div class="prod-name">${p.name}</div>
+              <div class="prod-desc">${p.desc}</div>
+              <span class="risk-tag ${riskClass(p.risk)}">${riskLabel(p.risk)}</span>
+            </td>
+            <td style="text-align:right;">
+              <input type="number" class="alloc-input" data-pid="${p.id}"
+                value="${state.allocation[p.id]}" min="0" max="100" step="5"
+                oninput="onAllocInput(this)">
+            </td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+    <div class="alloc-total" id="alloc-total"></div>
+  `;
+}
+function onAllocInput(el){
+  const pid = el.dataset.pid;
+  state.allocation[pid] = Number(el.value)||0;
+  updateAllocTotal();
+}
+function updateAllocTotal(){
+  const total = PRODUCTS.reduce((s,p)=>s+(state.allocation[p.id]||0),0);
+  const box = document.getElementById('alloc-total');
+  const ok = total===100;
+  box.className = 'alloc-total ' + (ok?'ok':'bad');
+  box.textContent = `合計: ${total}% ${ok?'✓ OK':'（100%になるよう調整してください）'}`;
+  const startBtn = document.getElementById('btn-start-sim');
+  if (startBtn) startBtn.disabled = !ok;
+}
+function equalAlloc(){
+  const n = PRODUCTS.length;
+  const base = Math.floor(100/n/5)*5;
+  let remainder = 100 - base*n;
+  PRODUCTS.forEach((p,i)=>{ state.allocation[p.id] = base + (i < remainder/5 ? 5 : 0); });
+  render();
+}
+function startSimulation(){
+  state.rebalanceYears = computeRebalanceYears(state.goalYears);
+  state.year = 0;
+  state.history = [];
+  state.futsuOnlyBalance = 0;
+  state.cumulativeContribution = 0;
+  state.realCumulativeContribution = 0;
+  state.married = false; state.spouseCurrentAge = 0;
+  state.activeChildren = [];
+  state.homePurchased = false; state.homePendingPurchase = false;
+  state.mortgage = null;
+  state.nisaLifetimeUsed = 0; state.nisaBalance = 0; state.idecoBalance = 0;
+  state.cumulativeTaxSavings = 0;
+  state.emergencyEventCount = 0; state.emergencyEventTotalCost = 0;
+  PRODUCTS.forEach(p=>state.balances[p.id]=0);
+  runYear();
+}
+
+/* ============================================================
+   年次シミュレーション
+   ============================================================ */
+function runYear(){
+  state.year += 1;
+  const age = state.age + state.year;
+
+  // --- ライフイベントのトリガー判定 ---
+  const marriageTriggered = state.marriageEnabled && !state.married && age===state.marriageAge;
+  if (marriageTriggered){ state.married = true; state.spouseCurrentAge = state.spouseAge; }
+  else if (state.married){ state.spouseCurrentAge += 1; }
+
+  const childBirthsThisYear = state.childBirthAges.filter(a=>a===age).length;
+  for (let i=0;i<childBirthsThisYear;i++) state.activeChildren.push({ birthAge: age });
+
+  const wasHomePurchasedBefore = state.homePurchased; // 今年の頭金判定より前の状態（今年分のローン返済に使う）
+  const oldMortgage = state.mortgage;
+
+  // マクロ要因・商品リターンを先に確定（住宅ローン金利にも利用）
+  const simResult = simulateYearReturns(state.inflationRate);
+
+  // --- 収入（本人・配偶者） ---
+  const onLeaveIsPlayer = childBirthsThisYear>0 && state.gender==='female';
+  const onLeaveIsSpouse = childBirthsThisYear>0 && state.gender!=='female' && state.married;
+
+  let monthly = monthlySalary(state.industryId, state.jobType, age);
+  let gross = monthly*(12+BONUS_MONTHS);
+  if (onLeaveIsPlayer) gross *= MATERNITY_LEAVE_INCOME_RATIO;
+
+  let spouseGross = 0;
+  if (state.married){
+    const spouseMonthly = monthlySalary(state.spouseIndustryId, 'general', state.spouseCurrentAge);
+    spouseGross = spouseMonthly*(12+BONUS_MONTHS);
+    if (onLeaveIsSpouse) spouseGross *= MATERNITY_LEAVE_INCOME_RATIO;
+  }
+
+  const idecoContribution = state.idecoEnabled ? (IDECO_MONTHLY[state.industryId]||2.3)*12 : 0;
+  const donationDeduction = state.furusato>0 ? Math.max(0, state.furusato-0.2) : 0;
+  const tx0 = taxAndInsurance(gross, 0); // 控除なしの基準額（節税効果の比較用）
+  const txFurusatoOnly = taxAndInsurance(gross, donationDeduction);
+  const tx = taxAndInsurance(gross, donationDeduction + idecoContribution);
+  const furusatoTaxSavings = tx0.totalTax - txFurusatoOnly.totalTax;
+  const idecoTaxSavings = txFurusatoOnly.totalTax - tx.totalTax;
+  const spouseTx = state.married ? taxAndInsurance(spouseGross, 0) : null;
+  const netIncomeTotal = tx.netIncome + (spouseTx ? spouseTx.netIncome : 0);
+
+  // --- 住居費（前年までの状態で判定：購入した翌年からローン返済に切り替わる） ---
+  // 家賃・生活費・養育費はインフレ率で毎年上昇（住宅ローンはフラット35の固定金利のため据え置き）
+  // 結婚後は世帯人数を反映して家賃・生活費を割増（単純な2倍ではなくスケールメリットを考慮）
+  const inflationFactor = Math.pow(1+state.inflationRate/100, state.year);
+  const rentMult = state.married ? MARRIED_RENT_MULTIPLIER : 1;
+  const livingMult = state.married ? MARRIED_LIVING_MULTIPLIER : 1;
+  let livingAnnual;
+  if (wasHomePurchasedBefore && oldMortgage){
+    livingAnnual = state.livingCost*livingMult*12*inflationFactor + oldMortgage.annualPayment;
+    // 今年分のローン返済を元本に反映
+    const interestPortion = oldMortgage.balance * oldMortgage.rate/100;
+    const principalPortion = Math.max(0, oldMortgage.annualPayment - interestPortion);
+    oldMortgage.balance = Math.max(0, oldMortgage.balance - principalPortion);
+    oldMortgage.yearsRemaining = Math.max(0, oldMortgage.yearsRemaining-1);
+  } else {
+    livingAnnual = (state.rent*rentMult + state.livingCost*livingMult)*12*inflationFactor;
+  }
+
+  // --- 養育費（同じくインフレ連動） ---
+  const childcareAnnual = state.activeChildren.filter(c=>(age-c.birthAge)>=0 && (age-c.birthAge)<22).length * CHILD_ANNUAL_COST * inflationFactor;
+
+  let investable = netIncomeTotal - livingAnnual - childcareAnnual - state.furusato - idecoContribution;
+
+  // --- 一時的な出費（結婚・出産、発生年の物価水準で計算） ---
+  const weddingCostThisYear = marriageTriggered ? state.weddingCost*inflationFactor : 0;
+  const birthCostThisYear = childBirthsThisYear * CHILD_BIRTH_COST * inflationFactor;
+
+  // --- 突発的な出費（けが・病気など、毎年一定確率で発生） ---
+  const emergencyTriggered = Math.random() < EMERGENCY_EVENT_PROBABILITY;
+  const emergencyCostThisYear = emergencyTriggered ? EMERGENCY_EVENT_COST*inflationFactor : 0;
+
+  let investableAfterCosts = investable - weddingCostThisYear - birthCostThisYear - emergencyCostThisYear;
+  let liquidatedForCosts = 0;
+  if (investableAfterCosts < 0){
+    liquidatedForCosts = liquidateFromPortfolio(-investableAfterCosts);
+    investableAfterCosts = 0;
+  }
+
+  // --- 住宅購入の判定 ---
+  let homeBoughtThisYear = false, homePriceThisYear=0, homeDownPaymentThisYear=0, homePostponedThisYear=false;
+  const homeAttempt = state.homeEnabled && !state.homePurchased && (age===state.homeAge || state.homePendingPurchase);
+  if (homeAttempt){
+    const price = homePriceOf(state.homeRegion, state.homeArea, state.homeType);
+    const down = Math.round(price*DOWN_PAYMENT_RATIO);
+    const currentAssets = PRODUCTS.reduce((s,p)=>s+state.balances[p.id],0);
+    const available = currentAssets + investableAfterCosts;
+    if (available >= down){
+      const fromCashFlow = Math.min(investableAfterCosts, down);
+      const shortfall = down - fromCashFlow;
+      if (shortfall>0) liquidateFromPortfolio(shortfall);
+      investableAfterCosts -= fromCashFlow;
+      const rate = flatMortgageRatePct(simResult.macroFactor);
+      const payment = annualMortgagePayment(price-down, rate, MORTGAGE_YEARS);
+      state.mortgage = { balance:price-down, rate, annualPayment:payment, yearsRemaining:MORTGAGE_YEARS };
+      state.homePurchased = true; state.homePendingPurchase = false;
+      homeBoughtThisYear = true; homePriceThisYear = price; homeDownPaymentThisYear = down;
+    } else {
+      state.homePendingPurchase = true; homePostponedThisYear = true;
+    }
+  }
+
+  const investableFinal = Math.max(0, investableAfterCosts);
+
+  // --- NISA枠への振り分け（年間・生涯投資枠を考慮） ---
+  const nisaLifetimeRoom = Math.max(0, NISA_LIFETIME_LIMIT - state.nisaLifetimeUsed);
+  const desiredNisa = investableFinal * (state.nisaRatio/100);
+  const nisaContributionThisYear = Math.max(0, Math.min(desiredNisa, NISA_ANNUAL_LIMIT, nisaLifetimeRoom));
+  state.nisaLifetimeUsed += nisaContributionThisYear;
+  state.nisaBalance += nisaContributionThisYear; // まだ運用リターン適用前（課税口座割合の算出に使う）
+  state.idecoBalance += idecoContribution;       // 同上（iDeCoは全額非課税で運用）
+
+  // --- 拠出を配分どおりに投入 ---
+  const contributions = {};
+  PRODUCTS.forEach(p=>{
+    const amt = investableFinal * (state.allocation[p.id]/100);
+    contributions[p.id] = amt;
+    state.balances[p.id] += amt;
+  });
+  const balanceAfterContribution = PRODUCTS.reduce((s,p)=>s+state.balances[p.id],0);
+
+  // --- 運用リターンを適用 ---
+  const gains = {};
+  PRODUCTS.forEach(p=>{
+    const before = state.balances[p.id];
+    const g = before * simResult.returns[p.id];
+    gains[p.id] = g;
+    state.balances[p.id] = before + g;
+  });
+
+  let totalAssets = PRODUCTS.reduce((s,p)=>s+state.balances[p.id],0);
+  const totalGain = PRODUCTS.reduce((s,p)=>s+gains[p.id],0);
+
+  const yearReturnPct = balanceAfterContribution>0 ? totalGain/balanceAfterContribution*100 : 0;
+  const yearRealReturnPct = ((1+yearReturnPct/100)/(1+state.inflationRate/100)-1)*100;
+
+  // --- 課税口座（NISA/iDeCo以外）の運用益に譲渡益税を適用 ---
+  const shelteredRatio = balanceAfterContribution>0 ? Math.min(1, (state.nisaBalance+state.idecoBalance)/balanceAfterContribution) : 0;
+  const taxableGain = Math.max(0, totalGain) * (1-shelteredRatio);
+  const capitalGainsTax = taxableGain * CAPITAL_GAINS_TAX_RATE;
+  const nisaCapitalGainsTaxSavings = Math.max(0, totalGain) * CAPITAL_GAINS_TAX_RATE - capitalGainsTax; // NISA/iDeCoがなければ課税されていたはずの額
+  if (capitalGainsTax>0){ liquidateFromPortfolio(capitalGainsTax); totalAssets = PRODUCTS.reduce((s,p)=>s+state.balances[p.id],0); }
+
+  // NISA・iDeCo残高にも同じ利回りを適用（非課税で運用）
+  state.nisaBalance *= (1+yearReturnPct/100);
+  state.idecoBalance *= (1+yearReturnPct/100);
+
+  const totalTaxSavingsThisYear = furusatoTaxSavings + idecoTaxSavings + nisaCapitalGainsTaxSavings;
+  state.cumulativeTaxSavings += totalTaxSavingsThisYear;
+
+  const realValue = totalAssets / Math.pow(1+state.inflationRate/100, state.year);
+  const netWorth = totalAssets - (state.mortgage ? state.mortgage.balance : 0) + state.idecoBalance;
+
+  state.futsuOnlyBalance = (state.futsuOnlyBalance + investableFinal) * (1 + simResult.returns.futsu);
+  const futsuOnlyReal = state.futsuOnlyBalance / Math.pow(1+state.inflationRate/100, state.year);
+
+  state.cumulativeContribution += investableFinal;
+  state.realCumulativeContribution += investableFinal / Math.pow(1+state.inflationRate/100, state.year);
+  const cumNominalReturnPct = state.cumulativeContribution>0 ? (totalAssets/state.cumulativeContribution-1)*100 : 0;
+  const cumRealReturnPct = state.realCumulativeContribution>0 ? (realValue/state.realCumulativeContribution-1)*100 : 0;
+
+  // --- ライフイベントのフレーバーテキスト ---
+  const lifeEvents = [];
+  if (marriageTriggered) lifeEvents.push(`結婚しました（結婚費用 ${fmt(weddingCostThisYear)}万円）。以降、配偶者の収入も合算した「世帯」の家計・資産として管理します`);
+  if (childBirthsThisYear>0) lifeEvents.push(`${state.activeChildren.length===childBirthsThisYear?'第1子':'子供'}が誕生しました（出産費用 ${fmt(birthCostThisYear)}万円、育児休業給付あり）`);
+  if (homeBoughtThisYear) lifeEvents.push(`住宅を購入しました：${REGION_LABELS[state.homeRegion]}・${AREA_LABELS[state.homeArea]}の${TYPE_LABELS[state.homeType]}（${fmt(homePriceThisYear)}万円、頭金${fmt(homeDownPaymentThisYear)}万円）`);
+  if (homePostponedThisYear) lifeEvents.push(`頭金が不足しているため、住宅購入を1年延期しました`);
+  if (emergencyTriggered){
+    lifeEvents.push(`不慮のけが・病気により、突発的な医療費 ${fmt(emergencyCostThisYear)}万円が発生しました`);
+    state.emergencyEventCount = (state.emergencyEventCount||0) + 1;
+    state.emergencyEventTotalCost = (state.emergencyEventTotalCost||0) + emergencyCostThisYear;
+  }
+
+  state.history.push({
+    year: state.year, age, gross, spouseGross, tx, spouseTx, netIncomeTotal,
+    investable: investableFinal, livingAnnual, childcareAnnual, contributions, gains,
+    totalAssets, totalGain, realValue, event: simResult.eventText, isCrash: simResult.isCrash,
+    yearReturnPct, yearRealReturnPct,
+    futsuOnlyBalance: state.futsuOnlyBalance, futsuOnlyReal,
+    cumNominalReturnPct, cumRealReturnPct,
+    macroFactor: simResult.macroFactor, inflationFactor,
+    balances: Object.fromEntries(PRODUCTS.map(p=>[p.id, state.balances[p.id]])),
+    lifeEvents, married: state.married,
+    mortgageBalance: state.mortgage ? state.mortgage.balance : 0,
+    idecoContribution, capitalGainsTax, shelteredRatio,
+    nisaContributionThisYear, nisaBalance: state.nisaBalance, idecoBalance: state.idecoBalance,
+    netWorth, furusatoTaxSavings, idecoTaxSavings, nisaCapitalGainsTaxSavings, totalTaxSavingsThisYear,
+    cumulativeTaxSavings: state.cumulativeTaxSavings,
+    emergencyTriggered, emergencyCostThisYear,
+  });
+
+  goto('yearResult');
+}
+
+function renderYearResult(){
+  const rec = state.history[state.history.length-1];
+  const isRebalanceYear = state.rebalanceYears.includes(rec.year) && rec.year < state.goalYears;
+  const isFinalYear = rec.year >= state.goalYears;
+
+  root().innerHTML = `
+    <div class="ledger-head">
+      <div>
+        <div class="section-label" style="border:none;margin-bottom:2px;">
+          <span class="num">YEAR ${rec.year}</span>${rec.age}歳の決算
+        </div>
+        <div style="font-size:12px;color:var(--paper-mute);">経過 ${rec.year} / ${state.goalYears} 年</div>
+      </div>
+      <div class="stamp"><div class="yr">${rec.year}</div><div class="lbl">決算済</div></div>
+    </div>
+
+    ${rec.event ? `<div class="event-box ${rec.isCrash?'crash':''}">📈 ${rec.event}</div>` : ''}
+    ${rec.lifeEvents.map(t=>`<div class="event-box life">🎉 ${t}</div>`).join('')}
+
+    <div class="ledger-line"><span>年収（税引前）${rec.married?'・本人分':''}</span><span class="amt">${fmt(rec.gross)} 万円</span></div>
+    ${rec.married ? `<div class="ledger-line"><span>配偶者の年収（税引前）</span><span class="amt">${fmt(rec.spouseGross)} 万円</span></div>` : ''}
+    <div class="ledger-line"><span>社会保険料</span><span class="amt neg">-${fmt(rec.tx.shakaiHoken + (rec.spouseTx?rec.spouseTx.shakaiHoken:0))} 万円</span></div>
+    <div class="ledger-line"><span>所得税・住民税</span><span class="amt neg">-${fmt(rec.tx.totalTax + (rec.spouseTx?rec.spouseTx.totalTax:0))} 万円</span></div>
+    <div class="ledger-line"><span>${state.homePurchased && state.mortgage ? '住宅ローン返済・生活費' : '家賃・生活費'}${state.furusato>0?'・寄付':''}${rec.inflationFactor>1.001?`<span style="font-size:10.5px;color:var(--paper-mute);">（物価水準 ${(rec.inflationFactor*100).toFixed(0)}%）</span>`:''}</span><span class="amt neg">-${fmt(rec.livingAnnual+state.furusato)} 万円</span></div>
+    ${rec.childcareAnnual>0 ? `<div class="ledger-line"><span>養育費（子供${state.activeChildren.length}人）</span><span class="amt neg">-${fmt(rec.childcareAnnual)} 万円</span></div>` : ''}
+    ${rec.idecoContribution>0 ? `<div class="ledger-line"><span>iDeCo拠出（所得控除あり・目標額には含めず）</span><span class="amt neg">-${fmt(rec.idecoContribution)} 万円</span></div>` : ''}
+    <div class="ledger-line"><span><b>今年の投資・貯蓄額</b></span><span class="amt"><b>${fmt(rec.investable)} 万円</b></span></div>
+    <div class="ledger-line">
+      <span>運用による増減（今年の利回り）</span>
+      <span class="amt ${rec.totalGain>=0?'pos':'neg'}">${fmtSigned(rec.totalGain)} 万円　<span style="font-size:11.5px;">（名目 ${fmtPct(rec.yearReturnPct)} ／ 実質 ${fmtPct(rec.yearRealReturnPct)}）</span></span>
+    </div>
+    ${rec.capitalGainsTax>0.01 ? `<div class="ledger-line"><span>譲渡益税（課税口座分・NISA/iDeCo以外の運用益${(100-rec.shelteredRatio*100).toFixed(0)}%に課税）</span><span class="amt neg">-${fmt(rec.capitalGainsTax)} 万円</span></div>` : ''}
+
+    <div class="total-line">
+      <span>資産合計${state.married?'（世帯・現金・有価証券）':'（現金・有価証券）'}</span>
+      <span class="amt">${fmt(rec.totalAssets)} 万円</span>
+    </div>
+    <div style="font-size:11.5px;color:var(--paper-mute);text-align:right;margin-top:2px;">
+      インフレ調整後（実質価値）: ${fmt(rec.realValue)} 万円${state.homePurchased?` ／ 住宅ローン残高: ${fmt(rec.mortgageBalance)}万円`:''}
+    </div>
+    ${(state.homePurchased || rec.idecoBalance>0.5) ? `
+    <div class="ledger-line" style="margin-top:6px;">
+      <span>実質的な純資産${state.homePurchased?'（住宅ローン残高を差引）':''}${rec.idecoBalance>0.5?'（iDeCo残高を加算）':''}</span>
+      <span class="amt ${rec.netWorth>=0?'pos':'neg'}">${fmt(rec.netWorth)} 万円</span>
+    </div>` : ''}
+
+    <div class="tax-savings-box">
+      <div class="compare-row">
+        <span>今年の節税効果</span>
+        <span class="amt pos">+${fmt(rec.totalTaxSavingsThisYear)} 万円</span>
+      </div>
+      <div style="font-size:11px;color:var(--paper-mute);line-height:1.7;margin-top:2px;">
+        ${rec.furusatoTaxSavings>0.01?`ふるさと納税：+${fmt(rec.furusatoTaxSavings)}万円　`:''}${rec.idecoTaxSavings>0.01?`iDeCo所得控除：+${fmt(rec.idecoTaxSavings)}万円　`:''}${rec.nisaCapitalGainsTaxSavings>0.01?`NISA非課税：+${fmt(rec.nisaCapitalGainsTaxSavings)}万円`:''}
+      </div>
+      <div class="compare-row muted" style="margin-top:4px;">
+        <span>累計節税効果</span>
+        <span class="amt">${fmt(rec.cumulativeTaxSavings)} 万円</span>
+      </div>
+    </div>
+
+    <div class="compare-box">
+      <div class="compare-row">
+        <span>これまでの投資元本累計 ${fmt(state.cumulativeContribution)}万円 に対して</span>
+        <span class="amt ${rec.cumNominalReturnPct>=0?'pos':'neg'}">名目 ${fmtPct(rec.cumNominalReturnPct)} ／ 実質 ${fmtPct(rec.cumRealReturnPct)}</span>
+      </div>
+      <div class="compare-row muted">
+        <span>もし同じ金額を全額「普通預金」だけで積み立てていたら</span>
+        <span class="amt">${fmt(rec.futsuOnlyBalance)}万円（実質 ${fmt(rec.futsuOnlyReal)}万円）</span>
+      </div>
+      ${rec.nisaBalance>0.5 ? `<div class="compare-row muted"><span>うちNISA枠（非課税）</span><span class="amt">${fmt(rec.nisaBalance)}万円 ／ 生涯枠使用 ${fmt(state.nisaLifetimeUsed)}/${NISA_LIFETIME_LIMIT}万円</span></div>` : ''}
+      ${rec.idecoBalance>0.5 ? `<div class="compare-row muted"><span>iDeCo残高（目標資産額には含まず）</span><span class="amt">${fmt(rec.idecoBalance)}万円</span></div>` : ''}
+    </div>
+
+    <div class="holdings-grid">
+      ${PRODUCTS.filter(p=>state.balances[p.id]>0.01).map(p=>`
+        <div class="hrow"><span>${p.name}</span><span style="font-family:var(--font-mono);">${fmt(state.balances[p.id])}万円</span></div>
+      `).join('')}
+    </div>
+
+    <canvas id="assetChart" height="90"></canvas>
+    <canvas id="allocChart" height="90" style="margin-top:8px;"></canvas>
+
+    ${isRebalanceYear ? `
+      <div class="preview-box" style="margin-top:18px;">
+        <b>${rec.year}年目：資産組み替えのタイミングです。</b> 現在の配分比率を確認し、必要であれば見直してください。
+      </div>
+      ${renderAllocTable()}
+      <div class="actions">
+        <button class="btn gold" id="btn-continue" onclick="confirmRebalanceAndContinue()">この配分で次の年へ →</button>
+      </div>
+    ` : `
+      <div class="actions">
+        ${isFinalYear
+          ? `<button class="btn gold" onclick="goto('final')">最終結果を見る →</button>`
+          : `<button class="btn gold" onclick="runYear()">次の年へ →</button>`}
+      </div>
+    `}
+  `;
+
+  drawChart();
+  drawAllocChart();
+  if (isRebalanceYear){
+    // 現在の実際の保有比率を初期値として表示
+    const total = PRODUCTS.reduce((s,p)=>s+state.balances[p.id],0);
+    PRODUCTS.forEach(p=>{
+      const pct = total>0 ? Math.round(state.balances[p.id]/total*100/5)*5 : 0;
+      state.allocation[p.id] = pct;
+    });
+    // ずれを調整（合計100に丸める）
+    fixAllocRounding();
+    document.querySelectorAll('.alloc-input').forEach(el=>{
+      el.value = state.allocation[el.dataset.pid];
+    });
+    updateAllocTotal();
+  }
+}
+function fixAllocRounding(){
+  let total = PRODUCTS.reduce((s,p)=>s+state.allocation[p.id],0);
+  let diff = 100-total;
+  if (diff!==0){
+    // 最大配分の商品で誤差を吸収
+    const maxP = PRODUCTS.reduce((a,b)=> state.allocation[a.id]>=state.allocation[b.id]?a:b);
+    state.allocation[maxP.id] = Math.max(0, state.allocation[maxP.id]+diff);
+  }
+}
+function confirmRebalanceAndContinue(){
+  const total = PRODUCTS.reduce((s,p)=>s+(state.allocation[p.id]||0),0);
+  if (total!==100){ alert('配分の合計が100%になるよう調整してください。'); return; }
+  // 既存資産を新しい配分どおりに組み替え
+  const totalAssets = PRODUCTS.reduce((s,p)=>s+state.balances[p.id],0);
+  PRODUCTS.forEach(p=>{ state.balances[p.id] = totalAssets*(state.allocation[p.id]/100); });
+  if (state.year >= state.goalYears){ goto('final'); } else { runYear(); }
+}
+
+function chartFallback(ctx, msg){
+  const div = document.createElement('div');
+  div.style.cssText = 'font-size:12px;color:var(--red-700);background:#f4e4de;border:1px dashed var(--red-700);padding:10px 12px;border-radius:4px;margin-top:8px;';
+  div.textContent = msg;
+  ctx.replaceWith(div);
+}
+function drawChart(){
+  const ctx = document.getElementById('assetChart');
+  if (!ctx) return;
+  if (typeof Chart==='undefined'){ chartFallback(ctx, 'グラフ表示ライブラリの読み込みに失敗しました（通信環境をご確認ください）。数値は上記の一覧・表をご参照ください。'); return; }
+  new Chart(ctx, {
+    type:'line',
+    data:{
+      labels: state.history.map(h=>h.year+'年目'),
+      datasets:[
+        { label:'資産合計（名目・実際の運用）', data: state.history.map(h=>h.totalAssets), borderColor:'#b8902f', backgroundColor:'rgba(184,144,47,.12)', fill:true, tension:.25 },
+        { label:'実質価値（インフレ調整後）', data: state.history.map(h=>h.realValue), borderColor:'#2b6459', borderDash:[5,3], fill:false, tension:.25 },
+        { label:'もし全額「普通預金」だったら', data: state.history.map(h=>h.futsuOnlyBalance), borderColor:'#a23b28', borderDash:[2,3], fill:false, pointRadius:0, tension:.15 },
+      ]
+    },
+    options:{
+      responsive:true,
+      plugins:{
+        title:{ display:true, text:'資産の推移（実際の運用 vs 普通預金だけの場合）', color:'#241f18', font:{ family:'Shippori Mincho', size:13 } },
+        legend:{ labels:{ color:'#241f18', font:{ family:'Noto Sans JP', size:11 } } },
+      },
+      scales:{
+        x:{ ticks:{ color:'#786c56', font:{size:10} }, grid:{ color:'#e4d8bb' } },
+        y:{ ticks:{ color:'#786c56', font:{size:10} }, grid:{ color:'#e4d8bb' } },
+      }
+    }
+  });
+}
+
+/* ============================================================
+   最終評価画面
+   ============================================================ */
+const PRODUCT_COLORS = {
+  orcan:'#b8902f', nikkei:'#c9743c', sp500:'#8f6f22', jreit:'#5b8a7d', mmf:'#7c8fa6',
+  futsu:'#9aa2b0', teiki:'#6f7f91', jgbi:'#2b6459', usd:'#a2673a', gold:'#d4af37',
+};
+function drawAllocChart(){
+  const ctx = document.getElementById('allocChart');
+  if (!ctx) return;
+  if (typeof Chart==='undefined'){ ctx.remove(); return; }
+  new Chart(ctx, {
+    type:'bar',
+    data:{
+      labels: state.history.map(h=>h.year+'年目'),
+      datasets: PRODUCTS.map(p=>({
+        label:p.name,
+        data: state.history.map(h=>Math.round(h.balances[p.id])),
+        backgroundColor: PRODUCT_COLORS[p.id],
+      })),
+    },
+    options:{
+      responsive:true,
+      plugins:{
+        title:{ display:true, text:'ポートフォリオ構成の推移（万円）', color:'#241f18', font:{ family:'Shippori Mincho', size:13 } },
+        legend:{ position:'bottom', labels:{ boxWidth:10, color:'#241f18', font:{ family:'Noto Sans JP', size:10 } } },
+      },
+      scales:{
+        x:{ stacked:true, ticks:{ color:'#786c56', font:{size:10} }, grid:{ display:false } },
+        y:{ stacked:true, ticks:{ color:'#786c56', font:{size:10} }, grid:{ color:'#e4d8bb' } },
+      }
+    }
+  });
+}
+
+function renderLifeSummary(){
+  const items = [];
+  items.push(state.married ? `結婚（${state.marriageAge}歳）・共働き` : '独身のまま');
+  items.push(state.activeChildren.length>0 ? `子供 ${state.activeChildren.length}人` : '子供なし');
+  if (state.homePurchased){
+    items.push(`住宅購入済み（${REGION_LABELS[state.homeRegion]}・${AREA_LABELS[state.homeArea]}・${TYPE_LABELS[state.homeType]}）`);
+  } else if (state.homeEnabled){
+    items.push('住宅購入は未達成（頭金が最後まで不足）');
+  } else {
+    items.push('住宅購入なし（賃貸のまま）');
+  }
+  const lastRec = state.history[state.history.length-1];
+  return `
+    <div class="preview-box">
+      <b>ライフイベントの結果</b>：${items.join(' ／ ')}
+      ${state.homePurchased ? `<br>住宅ローン残高（ゴール時点）: ${fmt(lastRec.mortgageBalance)}万円（目標資産額には含まれていません）` : ''}
+      ${state.emergencyEventCount>0 ? `<br>突発的な医療費（けが・病気）：${state.emergencyEventCount}回発生、合計 ${fmt(state.emergencyEventTotalCost)}万円` : ''}
+    </div>
+  `;
+}
+function renderFinal(){
+  const rec = state.history[state.history.length-1];
+  const pct = Math.round(rec.totalAssets/state.targetAmount*100);
+  const monthlyIdeco = IDECO_MONTHLY[state.industryId] || 2.3;
+  root().innerHTML = `
+    <div class="section-label"><span class="num">GOAL</span>${state.goalYears}年間の最終結果</div>
+    <div class="final-score">
+      <div style="font-size:13px;color:var(--paper-mute);">目標達成率</div>
+      <div class="pct ${pct<100?'under':''}">${pct}%</div>
+      <div style="font-size:13px;margin-top:6px;">
+        資産合計${state.married?'（世帯）':''} <b>${fmt(rec.totalAssets)}万円</b> ／ 目標 <b>${fmt(state.targetAmount)}万円</b>
+      </div>
+      <div style="font-size:12px;color:var(--paper-mute);margin-top:2px;">
+        インフレ調整後の実質価値: ${fmt(rec.realValue)}万円
+      </div>
+      ${(state.homePurchased || rec.idecoBalance>0.5) ? `
+      <div style="font-size:13px;margin-top:8px;padding-top:8px;border-top:1px dotted var(--paper-line);">
+        実質的な純資産${state.homePurchased?'（住宅ローン残高を差引・':'（'}${rec.idecoBalance>0.5?'iDeCo残高を加算）':'）'}:
+        <b style="font-size:16px;">${fmt(rec.netWorth)}万円</b>
+      </div>` : ''}
+    </div>
+
+    <div class="tax-savings-box">
+      <div class="compare-row">
+        <span><b>NISA/iDeCo/ふるさと納税による累計節税効果</b></span>
+        <span class="amt pos">+${fmt(rec.cumulativeTaxSavings)} 万円</span>
+      </div>
+      <div style="font-size:11.5px;color:var(--paper-mute);margin-top:4px;">
+        ${state.goalYears}年間、これだけの税金を払わずに済んだ計算になります（ふるさと納税の寄付控除＋iDeCoの所得控除＋NISAの譲渡益非課税の合計）。
+      </div>
+    </div>
+
+    ${renderLifeSummary()}
+
+    <div class="compare-box">
+      <div class="compare-row">
+        <span>累計投資元本 ${fmt(state.cumulativeContribution)}万円 に対する累計損益率</span>
+        <span class="amt ${rec.cumNominalReturnPct>=0?'pos':'neg'}">名目 ${fmtPct(rec.cumNominalReturnPct)} ／ 実質 ${fmtPct(rec.cumRealReturnPct)}</span>
+      </div>
+      <div class="compare-row muted">
+        <span>もし同じ金額を全額「普通預金」だけで積み立てていたら</span>
+        <span class="amt">${fmt(rec.futsuOnlyBalance)}万円（実質 ${fmt(rec.futsuOnlyReal)}万円）</span>
+      </div>
+      <div class="compare-row muted">
+        <span>分散運用と「普通預金だけ」の差</span>
+        <span class="amt ${rec.totalAssets-rec.futsuOnlyBalance>=0?'pos':'neg'}">${fmtSigned(rec.totalAssets-rec.futsuOnlyBalance)}万円</span>
+      </div>
+      ${rec.nisaBalance>0.5 ? `<div class="compare-row muted"><span>うちNISA枠（非課税）</span><span class="amt">${fmt(rec.nisaBalance)}万円 ／ 生涯枠使用 ${fmt(state.nisaLifetimeUsed)}/${NISA_LIFETIME_LIMIT}万円</span></div>` : ''}
+      ${rec.idecoBalance>0.5 ? `<div class="compare-row muted"><span>iDeCo残高（別枠・目標資産額には含まず）</span><span class="amt">${fmt(rec.idecoBalance)}万円</span></div>` : ''}
+    </div>
+
+    <canvas id="assetChart" height="100"></canvas>
+    <canvas id="allocChart" height="100" style="margin-top:14px;"></canvas>
+
+    <div class="section-label" style="margin-top:20px;"><span class="num">DATA</span>年ごとの運用利回り（名目）</div>
+    <div class="yearly-returns">
+      ${state.history.map(h=>`<span class="yr-pct ${h.yearReturnPct>=0?'pos':'neg'}">${h.year}年目 ${fmtPct(h.yearReturnPct)}</span>`).join('')}
+    </div>
+    <div class="hint" style="margin-top:6px;">
+      プラスの年もマイナスの年も混在しているのは、毎年の市況を確率的に変動させているためです（同じ設定でも次回はまったく違う推移になります）。
+    </div>
+    <div class="preview-box" style="margin-top:18px;">
+      参考：企業年金・厚生年金など公的年金は目標資産額に含めていません。
+      ${state.idecoEnabled ? `iDeCo残高（月額${monthlyIdeco}万円拠出）は上記の目標資産額とは別枠です。` : `iDeCoは今回利用していません（月額${monthlyIdeco}万円の枠が使えます）。`}
+    </div>
+    <div class="small-note">
+      このシミュレーションは、過去の平均的な水準を参考にした概算パラメータと確率的な変動モデルによるものです。
+      同じ設定でも毎回結果は変わります。ぜひ配分を変えて再挑戦してみてください。
+    </div>
+    <div class="actions">
+      <button class="btn ghost" onclick="location.reload()">最初からやり直す</button>
+    </div>
+  `;
+  drawChart();
+  drawAllocChart();
+}
+
+/* ============================================================
+   ルーター
+   ============================================================ */
+function render(){
+  const map = {
+    title: renderTitle,
+    setup1: renderSetup1,
+    setup2: renderSetup2,
+    setup3: renderSetup3,
+    setupEvents: renderSetupEvents,
+    setup4: renderSetup4,
+    yearResult: renderYearResult,
+    final: renderFinal,
+  };
+  (map[state.screen]||renderTitle)();
+}
+render();
+</script>
+</body>
+</html>
