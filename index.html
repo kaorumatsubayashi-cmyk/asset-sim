@@ -264,14 +264,27 @@ const ARCHETYPES = {
 };
 
 const INDUSTRIES = [
-  { id:'it',      name:'IT・情報通信',   entry:23, archetype:'fast' },
-  { id:'finance',  name:'金融・保険',     entry:24, archetype:'fast' },
-  { id:'manuf',    name:'製造業',         entry:21, archetype:'steady' },
-  { id:'trade',    name:'商社・流通',     entry:22, archetype:'steady' },
-  { id:'public',   name:'公務員',         entry:20, archetype:'seniority' },
-  { id:'edu',      name:'教育',           entry:21, archetype:'seniority' },
-  { id:'medical',  name:'医療・福祉',     entry:22, archetype:'slow' },
-  { id:'service',  name:'サービス・小売', entry:19, archetype:'slow' },
+  { id:'it',              name:'IT・情報通信',     entry:23, archetype:'fast',      bonusMonths:4.0, isPublic:false },
+  { id:'finance',         name:'金融・保険',       entry:24, archetype:'fast',      bonusMonths:4.4, isPublic:false },
+  { id:'media',           name:'マスコミ（新聞・出版・テレビ・広告）', entry:24, archetype:'fast', bonusMonths:4.3, isPublic:false },
+  { id:'utility',         name:'電力・ガス',       entry:24, archetype:'seniority', bonusMonths:4.5, isPublic:false },
+  { id:'manuf',           name:'製造業',           entry:21, archetype:'steady',    bonusMonths:4.3, isPublic:false },
+  { id:'trade',           name:'商社・流通',       entry:22, archetype:'steady',    bonusMonths:4.0, isPublic:false },
+  { id:'construction',    name:'建設・住宅・不動産', entry:21, archetype:'steady',  bonusMonths:4.0, isPublic:false },
+  { id:'logistics',       name:'運輸・物流・交通', entry:19, archetype:'slow',      bonusMonths:3.3, isPublic:false },
+  { id:'agri',            name:'農林水産業・鉱業', entry:19, archetype:'slow',      bonusMonths:3.0, isPublic:false },
+  { id:'edu',             name:'教育（私立・塾など）', entry:21, archetype:'seniority', bonusMonths:4.0, isPublic:false },
+  { id:'medical',         name:'医療・福祉',       entry:22, archetype:'slow',      bonusMonths:3.5, isPublic:false },
+  { id:'service',         name:'サービス・小売',   entry:19, archetype:'slow',      bonusMonths:3.2, isPublic:false },
+  { id:'public_local',    name:'地方公務員',       entry:20, archetype:'seniority', bonusMonths:4.3, isPublic:true },
+  { id:'public_teacher',  name:'公立学校教員',     entry:21, archetype:'seniority', bonusMonths:4.3, isPublic:true },
+  { id:'public_national', name:'国家公務員',       entry:23, archetype:'seniority', bonusMonths:4.6, isPublic:true },
+];
+
+const COMPANY_SIZES = [
+  { id:'sme',   name:'中小企業（従業員10〜99人）',    mult:0.85 },
+  { id:'mid',   name:'中堅企業（従業員100〜999人）',  mult:1.00 },
+  { id:'large', name:'大企業（従業員1000人以上）',    mult:1.15 },
 ];
 
 const JOB_TYPES = [
@@ -280,8 +293,8 @@ const JOB_TYPES = [
   { id:'clerical', name:'一般職', mult:0.88 },
 ];
 
-const BONUS_MONTHS = 4; // 年間賞与 = 月給4か月分（年2回に分けて支給）
-const IDECO_MONTHLY = { it:2.3, finance:2.3, manuf:2.3, trade:2.3, public:1.2, edu:1.2, medical:2.3, service:2.3 }; // 万円/月（簡易代表値）
+const BONUS_MONTHS = 4; // 年間賞与の既定値（万一データがない場合のフォールバック）
+const IDECO_MONTHLY = { it:2.3, finance:2.3, media:2.3, utility:2.3, manuf:2.3, trade:2.3, construction:2.3, logistics:2.3, agri:2.3, public_local:1.2, public_teacher:1.2, public_national:1.2, edu:2.3, medical:2.3, service:2.3 }; // 万円/月（簡易代表値）
 
 const PRODUCTS = [
   { id:'orcan', name:'オルカン', desc:'全世界株式インデックス。中長期の成長が期待できるが値動きは大きい', risk:'high', exp:6.5, vol:17, fee:0.10, beta:1.0 },
@@ -296,7 +309,7 @@ const PRODUCTS = [
   { id:'gold', name:'金(積立)', desc:'配当はないが、株安局面で強さを見せる「安全資産」', risk:'mid', exp:4.5, vol:15, fee:1.5, beta:-0.1 },
 ];
 
-const REBALANCE_COUNT = { 5:1, 10:2, 15:3, 20:4 };
+const REBALANCE_COUNT = { 5:1, 10:2, 15:3, 20:4, 30:6 };
 
 // --- ライフイベント関連の定数 ---
 const HOME_PRICES = { // 万円、地域×エリア×建物タイプの目安相場
@@ -316,11 +329,25 @@ const CHILD_BIRTH_COST = 50; // 万円、出産時の一時費用の自己負担
 const CHILD_ANNUAL_COST = 100; // 万円/年、公立想定の平均的な養育費（22歳になるまで）
 const MARRIED_RENT_MULTIPLIER = 1.3;   // 結婚後の家賃倍率（単純に2倍にはしない＝スケールメリット）
 const MARRIED_LIVING_MULTIPLIER = 1.6; // 結婚後の生活費倍率（子供の分は別途「養育費」で計上するため、人数では変えない）
+const LIFESTYLE_ELASTICITY = 0.4; // 生活水準の自動上昇：収入が開始時のX倍になったら、家賃・生活費はX^0.4倍に上昇（昇給の一部だけが生活向上に回る想定）
 const NISA_ANNUAL_LIMIT = 360;   // 万円、NISA年間投資枠（つみたて・成長投資を合算した簡易モデル）
 const NISA_LIFETIME_LIMIT = 1800; // 万円、NISA生涯投資枠
 const CAPITAL_GAINS_TAX_RATE = 0.20315; // 課税口座（NISA/iDeCo以外）の譲渡益・分配金への税率
 const EMERGENCY_EVENT_PROBABILITY = 0.07; // 年間、けが・病気などの突発的な出費が発生する確率
-const EMERGENCY_EVENT_COST = 30; // 万円、発生時の平均的な自己負担額（高額療養費制度適用後の目安）
+const DEBT_INTEREST_RATE = 0.15; // 貯蓄で賄いきれない支出は借入で補う（消費者金融・カードローン相当の年利）
+const EMERGENCY_EVENT_COST = 30; // 万円、発生時の平均的な自己負担額（高額療養費制度適用後の目安・本人分）
+const EMERGENCY_EVENT_COST_SPOUSE = 30; // 万円、配偶者分（本人と同水準）
+const EMERGENCY_EVENT_COST_CHILD = 15; // 万円、子供1人分（多くの自治体の医療費助成を考慮し少なめ）
+
+const SPOUSE_LEISURE_MULTIPLIER = 0.8; // 遊興費：配偶者がいる場合、本人の80%を加算
+const CHILD_LEISURE_MULTIPLIER = 0.3;  // 遊興費：子供1人につき、本人の30%を加算
+
+// 養育費（年齢帯・進路別、万円/年、簡易的な平均値）
+const CHILD_COST_EARLY = 90; // 0〜11歳（未就学・小学校、進路選択なし）
+const CHILD_COST_MS = { public: 100, private: 200 };   // 中学（12〜14歳）
+const CHILD_COST_HS = { public: 110, private: 220 };   // 高校（15〜17歳）
+const CHILD_COST_UNIV = { public_home:130, public_away:220, private_home:170, private_away:260, none:0 }; // 大学（18〜21歳、在学中の年間費用）
+const UNIV_ENTRANCE_FEE = { public_home:28, public_away:28, private_home:25, private_away:25, none:0 };   // 大学：入学金（18歳の年のみ）
 const MATERNITY_LEAVE_INCOME_RATIO = 0.67; // 育児休業給付金による手取り相当（平均的な給付率）
 
 
@@ -346,10 +373,16 @@ function growthMultiplier(yrs, archetypeId){
   let m = yrs <= 15 ? 1 + a.g1*yrs : 1 + a.g1*15 + a.g2*(yrs-15);
   return Math.min(m, a.cap);
 }
-function monthlySalary(industryId, jobTypeId, age){
+function monthlySalary(industryId, jobTypeId, age, companySizeId){
   const ind = INDUSTRIES.find(i=>i.id===industryId);
   const job = JOB_TYPES.find(j=>j.id===jobTypeId);
-  return ind.entry * growthMultiplier(age-22, ind.archetype) * job.mult;
+  const sizeMult = (!ind.isPublic && companySizeId) ? (COMPANY_SIZES.find(s=>s.id===companySizeId)||{mult:1}).mult : 1;
+  return ind.entry * growthMultiplier(age-22, ind.archetype) * job.mult * sizeMult;
+}
+function grossFromMonthly(industryId, monthly){
+  const ind = INDUSTRIES.find(i=>i.id===industryId);
+  const bonusMonths = (ind && ind.bonusMonths!==undefined) ? ind.bonusMonths : BONUS_MONTHS;
+  return monthly*(12+bonusMonths);
 }
 function kyuyoKoujo(gross){
   let k;
@@ -437,6 +470,16 @@ function liquidateFromPortfolio(amount){
   PRODUCTS.forEach(p=>{ state.balances[p.id] -= state.balances[p.id]*ratio; });
   return freed;
 }
+function childAnnualCost(childAge, child){
+  if (childAge<0 || childAge>=22) return 0;
+  if (childAge<12) return CHILD_COST_EARLY;
+  if (childAge<15) return CHILD_COST_MS[child.msTrack||'public'];
+  if (childAge<18) return CHILD_COST_HS[child.hsTrack||'public'];
+  return CHILD_COST_UNIV[child.univTrack||'none'];
+}
+function childEntranceFeeThisYear(childAge, child){
+  return childAge===18 ? (UNIV_ENTRANCE_FEE[child.univTrack||'none']||0) : 0;
+}
 function fmt(n){
   return Math.round(n).toLocaleString('ja-JP');
 }
@@ -445,8 +488,18 @@ function fmtSigned(n){
   return n>=0 ? '+'+s : s;
 }
 function fmtPct(n){
+  if (n===null || n===undefined) return '—（元本なし）';
   const s = n.toFixed(1);
   return (n>=0?'+':'') + s + '%';
+}
+function netWorthLabel(rec){
+  const minus = [];
+  if (state.homePurchased) minus.push('住宅ローン残高');
+  if (rec.debtBalance>0.5) minus.push('借入残高');
+  const bits = [];
+  if (minus.length) bits.push(minus.join('・')+'を差引');
+  if (rec.idecoBalance>0.5) bits.push('iDeCo残高を加算');
+  return bits.length ? `実質的な純資産（${bits.join('・')}）` : '実質的な純資産';
 }
 
 /* ============================================================
@@ -455,8 +508,9 @@ function fmtPct(n){
 let state = {
   screen:'title',
   age:22, gender:'male', goalYears:20, targetAmount:2000, inflationRate:1,
-  industryId:'it', jobType:'general',
+  industryId:'it', jobType:'general', companySize:'mid',
   rent:8, livingCost:8,
+  travelCost:20, hobbyCost:15, socialCost:15, // 万円/年、本人の遊興費（旅行・趣味・交際）基準額
   allocation:{}, // productId -> weight(%) 0-100
   year:0,
   balances:{}, // productId -> 万円
@@ -468,7 +522,7 @@ let state = {
   realCumulativeContribution:0,  // 累計投資元本（実質＝投入年時点の物価で割り引いた合計）
 
   // --- ライフイベント設定（初期設定で決める） ---
-  marriageEnabled:false, marriageAge:28, weddingCost:150, spouseAge:28, spouseIndustryId:'it',
+  marriageEnabled:false, marriageAge:28, weddingCost:150, spouseAge:28, spouseIndustryId:'it', spouseCompanySize:'mid',
   childrenCount:0, childBirthAges:[],
   homeEnabled:false, homeAge:35, homeRegion:'tokyo', homeArea:'suburb', homeType:'apartment',
   nisaRatio:50,      // % 新規投資のうちNISA枠に回す割合（初期設定で決める）
@@ -482,12 +536,44 @@ let state = {
   nisaLifetimeUsed:0, nisaBalance:0, // NISA生涯枠の使用累計・NISA内資産（簡易・按分管理）
   idecoBalance:0, // iDeCo残高（目標資産額には含めない＝60歳まで引き出せないため）
   cumulativeTaxSavings:0, // NISA/iDeCo/ふるさと納税による累計節税額
+  lifestyleBaselineIncome:null, // 生活水準スケーリングの基準収入（結婚時にリセット）
+  debtBalance:0, // 貯蓄で賄いきれなかった支出の借入残高
   emergencyEventCount:0, emergencyEventTotalCost:0, // 突発的な出費（けが・病気等）の発生回数・累計額
+  pendingEducationChoices:[], yearInProgress:null, // 進学選択の一時停止用
 };
 PRODUCTS.forEach(p=>{ state.allocation[p.id]=0; state.balances[p.id]=0; });
 
 function root(){ return document.getElementById('app-root'); }
-function goto(screen){ state.screen=screen; render(); window.scrollTo({top:0,behavior:'smooth'}); }
+function playTone(frequencies, durations, type, volume){
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    let t = ctx.currentTime;
+    frequencies.forEach((freq, i)=>{
+      const dur = durations[i]!==undefined ? durations[i] : durations[durations.length-1];
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type||'sine';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(volume||0.12, t);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(t); osc.stop(t+dur+0.02);
+      t += dur*0.82;
+    });
+    setTimeout(()=>{ try{ ctx.close(); }catch(e){} }, (t+500));
+  } catch(e){ /* 音声再生に失敗しても処理は継続 */ }
+}
+function playYearChime(){ playTone([659.25, 880], [0.11, 0.16], 'sine', 0.10); }
+function playGoalFanfare(){ playTone([523.25, 659.25, 783.99, 1046.5], [0.14,0.14,0.14,0.42], 'triangle', 0.13); }
+function goto(screen){
+  state.screen=screen;
+  if (screen==='yearResult') playYearChime();
+  if (screen==='final') playGoalFanfare();
+  render();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
 
 /* ============================================================
    画面: タイトル
@@ -536,7 +622,7 @@ function renderSetup1(){
     <div class="field">
       <label>ゴール期間</label>
       <div class="choice-group">
-        ${[5,10,15,20].map(y=>choiceBtn('goalYears',y,y+'年')).join('')}
+        ${[5,10,15,20,30].map(y=>choiceBtn('goalYears',y,y+'年')).join('')}
       </div>
       <div class="hint">選んだ期間に応じて、途中${rebalanceCount}回の資産組み替えタイミングが自動で設定されます</div>
     </div>
@@ -592,8 +678,9 @@ function submitSetup1(){
    画面: 初期設定2（職業）
    ============================================================ */
 function renderSetup2(){
-  const monthly = monthlySalary(state.industryId, state.jobType, state.age);
-  const gross = monthly*(12+BONUS_MONTHS);
+  const monthly = monthlySalary(state.industryId, state.jobType, state.age, state.companySize);
+  const gross = grossFromMonthly(state.industryId, monthly);
+  const ind = INDUSTRIES.find(i=>i.id===state.industryId);
   root().innerHTML = `
     <div class="section-label"><span class="num">2 / 5</span>職業選択</div>
     <div class="field">
@@ -608,9 +695,18 @@ function renderSetup2(){
         ${JOB_TYPES.map(j=>choiceBtn('jobType',j.id,j.name)).join('')}
       </div>
     </div>
+    ${!ind.isPublic ? `
+      <div class="field">
+        <label>企業規模</label>
+        <div class="choice-group">
+          ${COMPANY_SIZES.map(s=>choiceBtn('companySize',s.id,s.name)).join('')}
+        </div>
+        <div class="hint">企業規模による給与差（厚生労働省・賃金構造基本統計調査の平均的な水準を参考）を反映します。</div>
+      </div>
+    ` : `<div class="hint" style="margin-top:-6px;margin-bottom:16px;">公務員は企業規模の区分がないため、この項目はありません。</div>`}
     <div class="preview-box">
       ${state.age}歳スタート時点の月給（見込み）: <b>${monthly.toFixed(1)}万円</b><br>
-      年収（月給×12＋賞与年2回・計4か月分）: <b>${fmt(gross)}万円</b><br>
+      年収（月給×12＋賞与年${ind.bonusMonths.toFixed(1)}か月分）: <b>${fmt(gross)}万円</b><br>
       <span style="font-size:11.5px;color:var(--paper-mute);">給与は年齢とともに業界ごとの昇給カーブに沿って上昇します</span>
     </div>
     <div class="actions">
@@ -624,8 +720,8 @@ function renderSetup2(){
    画面: 初期設定3（家計・ふるさと納税）
    ============================================================ */
 function renderSetup3(){
-  const monthly = monthlySalary(state.industryId, state.jobType, state.age);
-  const gross = monthly*(12+BONUS_MONTHS);
+  const monthly = monthlySalary(state.industryId, state.jobType, state.age, state.companySize);
+  const gross = grossFromMonthly(state.industryId, monthly);
   const donationDeduction = state.furusato>0 ? Math.max(0, state.furusato-0.2) : 0;
   const tx = taxAndInsurance(gross, donationDeduction);
   const livingAnnual = (state.rent+state.livingCost)*12;
@@ -646,6 +742,19 @@ function renderSetup3(){
       <label>ふるさと納税（年間寄付額・万円）— 実質2,000円の自己負担で税額控除を受けられます</label>
       <input type="number" id="in-furusato" value="${state.furusato}" min="0" step="0.5" oninput="updateSetup3Preview()">
     </div>
+    <div class="row2">
+      <div class="field"><label>旅行費（万円／年）</label>
+        <input type="number" id="in-travel" value="${state.travelCost}" min="0" step="5" oninput="updateSetup3Preview()">
+      </div>
+      <div class="field"><label>趣味費（万円／年）</label>
+        <input type="number" id="in-hobby" value="${state.hobbyCost}" min="0" step="5" oninput="updateSetup3Preview()">
+      </div>
+    </div>
+    <div class="field">
+      <label>交際費（万円／年）</label>
+      <input type="number" id="in-social" value="${state.socialCost}" min="0" step="5" oninput="updateSetup3Preview()">
+      <div class="hint">結婚後は配偶者の分（本人の${Math.round(SPOUSE_LEISURE_MULTIPLIER*100)}%）、子供がいる場合は1人につき本人の${Math.round(CHILD_LEISURE_MULTIPLIER*100)}%を自動的に加算します。金額はポートフォリオの組み替え時にいつでも変更できます。</div>
+    </div>
     <div id="err3"></div>
     <div class="preview-box" id="setup3-preview"></div>
     <div class="actions">
@@ -659,18 +768,22 @@ function updateSetup3Preview(){
   const rent = Number(document.getElementById('in-rent').value)||0;
   const living = Number(document.getElementById('in-living').value)||0;
   const furusato = Number(document.getElementById('in-furusato').value)||0;
-  const monthly = monthlySalary(state.industryId, state.jobType, state.age);
-  const gross = monthly*(12+BONUS_MONTHS);
+  const travel = Number(document.getElementById('in-travel').value)||0;
+  const hobby = Number(document.getElementById('in-hobby').value)||0;
+  const social = Number(document.getElementById('in-social').value)||0;
+  const monthly = monthlySalary(state.industryId, state.jobType, state.age, state.companySize);
+  const gross = grossFromMonthly(state.industryId, monthly);
   const donationDeduction = furusato>0 ? Math.max(0, furusato-0.2) : 0;
   const tx = taxAndInsurance(gross, donationDeduction);
   const livingAnnual = (rent+living)*12;
-  const investable = tx.netIncome - livingAnnual - furusato;
+  const leisureAnnual = travel+hobby+social;
+  const investable = tx.netIncome - livingAnnual - leisureAnnual - furusato;
   const furusatoLimit = estimateFurusatoLimit(gross);
   const box = document.getElementById('setup3-preview');
   box.innerHTML = `
     年収 <b>${fmt(gross)}万円</b> → 社会保険料 <b>${fmt(tx.shakaiHoken)}万円</b> ／
     所得税・住民税 <b>${fmt(tx.totalTax)}万円</b>（寄付控除 反映後）<br>
-    手取り <b>${fmt(tx.netIncome)}万円</b> － 家賃・生活費 <b>${fmt(livingAnnual)}万円</b> － 寄付 <b>${fmt(furusato)}万円</b><br>
+    手取り <b>${fmt(tx.netIncome)}万円</b> － 家賃・生活費 <b>${fmt(livingAnnual)}万円</b> － 遊興費 <b>${fmt(leisureAnnual)}万円</b> － 寄付 <b>${fmt(furusato)}万円</b><br>
     年間の投資・貯蓄余力: <b style="font-size:16px;${investable<=0?'color:var(--red-700);':''}">${fmt(investable)}万円</b><br>
     <span style="font-size:11.5px;${furusato>furusatoLimit?'color:var(--red-700);':'color:var(--paper-mute);'}">
       ふるさと納税の実質負担2,000円で済む目安上限: 約${fmt(furusatoLimit)}万円
@@ -684,14 +797,18 @@ function submitSetup3(){
   state.rent = Number(document.getElementById('in-rent').value);
   state.livingCost = Number(document.getElementById('in-living').value);
   state.furusato = Number(document.getElementById('in-furusato').value);
-  const monthly = monthlySalary(state.industryId, state.jobType, state.age);
-  const gross = monthly*(12+BONUS_MONTHS);
+  state.travelCost = Number(document.getElementById('in-travel').value);
+  state.hobbyCost = Number(document.getElementById('in-hobby').value);
+  state.socialCost = Number(document.getElementById('in-social').value);
+  const monthly = monthlySalary(state.industryId, state.jobType, state.age, state.companySize);
+  const gross = grossFromMonthly(state.industryId, monthly);
   const donationDeduction = state.furusato>0 ? Math.max(0, state.furusato-0.2) : 0;
   const tx = taxAndInsurance(gross, donationDeduction);
-  const investable = tx.netIncome - (state.rent+state.livingCost)*12 - state.furusato;
+  const leisureAnnual = state.travelCost+state.hobbyCost+state.socialCost;
+  const investable = tx.netIncome - (state.rent+state.livingCost)*12 - leisureAnnual - state.furusato;
   const errBox = document.getElementById('err3');
   if (investable <= 0){
-    errBox.innerHTML = `<div class="error-box">家賃・生活費・寄付の合計が手取り収入を超えています。金額を見直してください。</div>`;
+    errBox.innerHTML = `<div class="error-box">家賃・生活費・遊興費・寄付の合計が手取り収入を超えています。金額を見直してください。</div>`;
     return;
   }
   goto('setupEvents');
@@ -731,11 +848,19 @@ function renderSetupEvents(){
           <input type="number" id="in-spouse-age" value="${state.spouseAge}" min="20" max="60">
         </div>
         <div class="field"><label>配偶者の業界（共働き想定）</label>
-          <select id="in-spouse-industry">
+          <select id="in-spouse-industry" onchange="state.spouseIndustryId=this.value; render();">
             ${INDUSTRIES.map(i=>`<option value="${i.id}" ${state.spouseIndustryId===i.id?'selected':''}>${i.name}</option>`).join('')}
           </select>
         </div>
       </div>
+      ${!INDUSTRIES.find(i=>i.id===state.spouseIndustryId).isPublic ? `
+        <div class="field">
+          <label>配偶者の企業規模</label>
+          <div class="choice-group">
+            ${COMPANY_SIZES.map(s=>eventToggleBtn('spouseCompanySize',s.id,s.name)).join('')}
+          </div>
+        </div>
+      ` : `<div class="hint" style="margin-top:-6px;">公務員は企業規模の区分がないため、この項目はありません。</div>`}
       <div class="hint">出産する場合、育児休業中は給付金相当で収入の約${Math.round(MATERNITY_LEAVE_INCOME_RATIO*100)}%を1年間受け取る想定です。</div>
     ` : ''}
 
@@ -749,11 +874,11 @@ function renderSetupEvents(){
       <div class="row2">
         ${Array.from({length:state.childrenCount}).map((_,i)=>`
           <div class="field"><label>${i+1}人目が生まれる年齢（あなたの年齢）</label>
-            <input type="number" class="in-child-age" data-idx="${i}" value="${state.childBirthAges[i]||(state.age+3+i*3)}" min="${state.age+1}" max="${state.age+state.goalYears}">
+            <input type="number" class="in-child-age" data-idx="${i}" value="${state.childBirthAges[i]||childBirthAgeDefault(i)}" min="${childBirthAgeMin()}" max="${state.age+state.goalYears}">
           </div>
         `).join('')}
       </div>
-      <div class="hint">養育費は公立進学を想定し、1人あたり年間${CHILD_ANNUAL_COST}万円を22歳になるまで計上します。出産時に一時費用${CHILD_BIRTH_COST}万円もかかります。</div>
+      <div class="hint">${state.marriageEnabled?'結婚した年（'+state.marriageAge+'歳）以降で設定してください。':''}養育費は公立進学を想定し、1人あたり年間${CHILD_ANNUAL_COST}万円を22歳になるまで計上します。出産時に一時費用${CHILD_BIRTH_COST}万円もかかります。</div>
     ` : ''}
 
     <div class="field" style="margin-top:22px;">
@@ -798,16 +923,24 @@ function renderHomePreview(){
     </div>
   `;
 }
+function childBirthAgeMin(){
+  return (state.marriageEnabled ? state.marriageAge : state.age+1);
+}
+function childBirthAgeDefault(i){
+  const base = state.marriageEnabled ? state.marriageAge : state.age;
+  return base + 2 + i*3;
+}
 function eventToggleBtn(field, value, label){
   const sel = state[field]===value ? 'selected' : '';
-  return `<button type="button" class="choice-btn ${sel}" onclick="setEventChoice('${field}', ${JSON.stringify(value)})">${label}</button>`;
+  const jsValue = typeof value === 'string' ? `'${value}'` : String(value);
+  return `<button type="button" class="choice-btn ${sel}" onclick="setEventChoice('${field}', ${jsValue})">${label}</button>`;
 }
 function setEventChoice(field, value){
   state[field] = value;
   if (field==='childrenCount'){
     // 人数変更時、既存の年齢配列を調整
     const arr = state.childBirthAges.slice(0, value);
-    while (arr.length < value) arr.push(state.age+3+arr.length*3);
+    while (arr.length < value) arr.push(childBirthAgeDefault(arr.length));
     state.childBirthAges = arr;
   }
   render();
@@ -826,9 +959,13 @@ function submitSetupEvents(){
   if (state.childrenCount>0){
     const ages = [];
     document.querySelectorAll('.in-child-age').forEach(el=>{ ages[Number(el.dataset.idx)] = Number(el.value); });
+    const minAge = state.marriageEnabled ? state.marriageAge : state.age+1;
     for (const a of ages){
-      if (!(a>state.age && a<=state.age+state.goalYears)){
-        errBox.innerHTML = `<div class="error-box">子供が生まれる年齢は、開始年齢より後、ゴール期間内で設定してください。</div>`; return;
+      if (!(a>=minAge && a<=state.age+state.goalYears)){
+        errBox.innerHTML = state.marriageEnabled
+          ? `<div class="error-box">子供が生まれる年齢は、結婚する年齢（${state.marriageAge}歳）以降、ゴール期間内で設定してください。</div>`
+          : `<div class="error-box">子供が生まれる年齢は、開始年齢より後、ゴール期間内で設定してください。</div>`;
+        return;
       }
     }
     state.childBirthAges = ages;
@@ -940,7 +1077,10 @@ function startSimulation(){
   state.mortgage = null;
   state.nisaLifetimeUsed = 0; state.nisaBalance = 0; state.idecoBalance = 0;
   state.cumulativeTaxSavings = 0;
+  state.lifestyleBaselineIncome = null;
+  state.debtBalance = 0;
   state.emergencyEventCount = 0; state.emergencyEventTotalCost = 0;
+  state.pendingEducationChoices = []; state.yearInProgress = null;
   PRODUCTS.forEach(p=>state.balances[p.id]=0);
   runYear();
 }
@@ -960,6 +1100,28 @@ function runYear(){
   const childBirthsThisYear = state.childBirthAges.filter(a=>a===age).length;
   for (let i=0;i<childBirthsThisYear;i++) state.activeChildren.push({ birthAge: age });
 
+  // --- 進学の選択が必要な子供をチェック（中学12歳・高校15歳・大学18歳） ---
+  const pending = [];
+  state.activeChildren.forEach((c, idx)=>{
+    const childAge = age - c.birthAge;
+    if (childAge===12 && !c.msTrack) pending.push({ childIndex: idx, type:'ms', selected:null });
+    if (childAge===15 && !c.hsTrack) pending.push({ childIndex: idx, type:'hs', selected:null });
+    if (childAge===18 && !c.univTrack) pending.push({ childIndex: idx, type:'univ', selected:null });
+  });
+
+  if (pending.length>0){
+    state.pendingEducationChoices = pending;
+    state.yearInProgress = { age, marriageTriggered, childBirthsThisYear };
+    state.screen = 'educationChoice';
+    render();
+    window.scrollTo({top:0,behavior:'smooth'});
+    return;
+  }
+
+  finishYearComputation(age, marriageTriggered, childBirthsThisYear);
+}
+
+function finishYearComputation(age, marriageTriggered, childBirthsThisYear){
   const wasHomePurchasedBefore = state.homePurchased; // 今年の頭金判定より前の状態（今年分のローン返済に使う）
   const oldMortgage = state.mortgage;
 
@@ -970,14 +1132,14 @@ function runYear(){
   const onLeaveIsPlayer = childBirthsThisYear>0 && state.gender==='female';
   const onLeaveIsSpouse = childBirthsThisYear>0 && state.gender!=='female' && state.married;
 
-  let monthly = monthlySalary(state.industryId, state.jobType, age);
-  let gross = monthly*(12+BONUS_MONTHS);
+  let monthly = monthlySalary(state.industryId, state.jobType, age, state.companySize);
+  let gross = grossFromMonthly(state.industryId, monthly);
   if (onLeaveIsPlayer) gross *= MATERNITY_LEAVE_INCOME_RATIO;
 
   let spouseGross = 0;
   if (state.married){
-    const spouseMonthly = monthlySalary(state.spouseIndustryId, 'general', state.spouseCurrentAge);
-    spouseGross = spouseMonthly*(12+BONUS_MONTHS);
+    const spouseMonthly = monthlySalary(state.spouseIndustryId, 'general', state.spouseCurrentAge, state.spouseCompanySize);
+    spouseGross = grossFromMonthly(state.spouseIndustryId, spouseMonthly);
     if (onLeaveIsSpouse) spouseGross *= MATERNITY_LEAVE_INCOME_RATIO;
   }
 
@@ -992,40 +1154,87 @@ function runYear(){
   const netIncomeTotal = tx.netIncome + (spouseTx ? spouseTx.netIncome : 0);
 
   // --- 住居費（前年までの状態で判定：購入した翌年からローン返済に切り替わる） ---
-  // 家賃・生活費・養育費はインフレ率で毎年上昇（住宅ローンはフラット35の固定金利のため据え置き）
+  // 家賃・生活費・養育費・遊興費はインフレ率で毎年上昇（住宅ローンはフラット35の固定金利のため据え置き）
   // 結婚後は世帯人数を反映して家賃・生活費を割増（単純な2倍ではなくスケールメリットを考慮）
+  // さらに、世帯収入の伸びに応じて生活水準も緩やかに上昇（収入がX倍ならX^0.4倍、結婚時に基準リセット）
   const inflationFactor = Math.pow(1+state.inflationRate/100, state.year);
   const rentMult = state.married ? MARRIED_RENT_MULTIPLIER : 1;
   const livingMult = state.married ? MARRIED_LIVING_MULTIPLIER : 1;
+  // 世帯の合計収入（本人＋配偶者）を基準に生活水準を算出。結婚した年に基準をリセットする
+  const grossIncomeTotal = gross + spouseGross;
+  if (state.lifestyleBaselineIncome===null || marriageTriggered){
+    state.lifestyleBaselineIncome = grossIncomeTotal;
+  }
+  const incomeGrowthRatio = state.lifestyleBaselineIncome>0 ? grossIncomeTotal/state.lifestyleBaselineIncome : 1;
+  const lifestyleMultiplier = Math.pow(Math.max(1,incomeGrowthRatio), LIFESTYLE_ELASTICITY);
   let livingAnnual;
   if (wasHomePurchasedBefore && oldMortgage){
-    livingAnnual = state.livingCost*livingMult*12*inflationFactor + oldMortgage.annualPayment;
+    livingAnnual = state.livingCost*livingMult*lifestyleMultiplier*12*inflationFactor + oldMortgage.annualPayment;
     // 今年分のローン返済を元本に反映
     const interestPortion = oldMortgage.balance * oldMortgage.rate/100;
     const principalPortion = Math.max(0, oldMortgage.annualPayment - interestPortion);
     oldMortgage.balance = Math.max(0, oldMortgage.balance - principalPortion);
     oldMortgage.yearsRemaining = Math.max(0, oldMortgage.yearsRemaining-1);
   } else {
-    livingAnnual = (state.rent*rentMult + state.livingCost*livingMult)*12*inflationFactor;
+    livingAnnual = (state.rent*rentMult*lifestyleMultiplier + state.livingCost*livingMult*lifestyleMultiplier)*12*inflationFactor;
   }
 
-  // --- 養育費（同じくインフレ連動） ---
-  const childcareAnnual = state.activeChildren.filter(c=>(age-c.birthAge)>=0 && (age-c.birthAge)<22).length * CHILD_ANNUAL_COST * inflationFactor;
+  // --- 養育費（年齢帯・進路別、インフレ連動） ---
+  const childcareAnnual = state.activeChildren.reduce((sum,c)=>{
+    return sum + childAnnualCost(age-c.birthAge, c);
+  }, 0) * inflationFactor;
+  const univEntranceFeeThisYear = state.activeChildren.reduce((sum,c)=>{
+    return sum + childEntranceFeeThisYear(age-c.birthAge, c);
+  }, 0) * inflationFactor;
 
-  let investable = netIncomeTotal - livingAnnual - childcareAnnual - state.furusato - idecoContribution;
+  // --- 遊興費（旅行・趣味・交際、配偶者・子供の分も加算、インフレ連動） ---
+  const activeChildrenCountForLeisure = state.activeChildren.filter(c=>{
+    const a = age-c.birthAge; return a>=0 && a<22;
+  }).length;
+  const leisureMultiplier = 1 + (state.married?SPOUSE_LEISURE_MULTIPLIER:0) + activeChildrenCountForLeisure*CHILD_LEISURE_MULTIPLIER;
+  const leisureAnnual = (state.travelCost+state.hobbyCost+state.socialCost) * leisureMultiplier * inflationFactor;
 
-  // --- 一時的な出費（結婚・出産、発生年の物価水準で計算） ---
+  let investable = netIncomeTotal - livingAnnual - childcareAnnual - leisureAnnual - state.furusato - idecoContribution;
+
+  // --- 既存の借入があれば、利息を加えたうえで今年のキャッシュから優先的に返済 ---
+  let debtInterestThisYear = 0, debtRepaymentThisYear = 0;
+  if (state.debtBalance > 0){
+    debtInterestThisYear = state.debtBalance * DEBT_INTEREST_RATE;
+    state.debtBalance += debtInterestThisYear;
+    debtRepaymentThisYear = Math.min(Math.max(0,investable), state.debtBalance);
+    state.debtBalance -= debtRepaymentThisYear;
+    investable -= debtRepaymentThisYear;
+  }
+
+  // --- 一時的な出費（結婚・出産・大学入学金、発生年の物価水準で計算） ---
   const weddingCostThisYear = marriageTriggered ? state.weddingCost*inflationFactor : 0;
   const birthCostThisYear = childBirthsThisYear * CHILD_BIRTH_COST * inflationFactor;
 
-  // --- 突発的な出費（けが・病気など、毎年一定確率で発生） ---
-  const emergencyTriggered = Math.random() < EMERGENCY_EVENT_PROBABILITY;
-  const emergencyCostThisYear = emergencyTriggered ? EMERGENCY_EVENT_COST*inflationFactor : 0;
+  // --- 突発的な出費（けが・病気など、本人・配偶者・子供それぞれ独立した確率で発生） ---
+  const playerEmergency = Math.random() < EMERGENCY_EVENT_PROBABILITY;
+  const spouseEmergency = state.married && Math.random() < EMERGENCY_EVENT_PROBABILITY;
+  const childEmergencyCount = state.activeChildren.reduce((cnt,c)=>{
+    const a = age-c.birthAge;
+    if (a<0 || a>=22) return cnt;
+    return cnt + (Math.random()<EMERGENCY_EVENT_PROBABILITY ? 1 : 0);
+  }, 0);
+  const emergencyTriggered = playerEmergency || spouseEmergency || childEmergencyCount>0;
+  const emergencyCostThisYear = (
+    (playerEmergency?EMERGENCY_EVENT_COST:0) +
+    (spouseEmergency?EMERGENCY_EVENT_COST_SPOUSE:0) +
+    childEmergencyCount*EMERGENCY_EVENT_COST_CHILD
+  ) * inflationFactor;
 
-  let investableAfterCosts = investable - weddingCostThisYear - birthCostThisYear - emergencyCostThisYear;
+  let investableAfterCosts = investable - weddingCostThisYear - birthCostThisYear - emergencyCostThisYear - univEntranceFeeThisYear;
   let liquidatedForCosts = 0;
+  let newDebtThisYear = 0;
   if (investableAfterCosts < 0){
     liquidatedForCosts = liquidateFromPortfolio(-investableAfterCosts);
+    const stillShort = -investableAfterCosts - liquidatedForCosts;
+    if (stillShort > 0.01){
+      state.debtBalance += stillShort;
+      newDebtThisYear = stillShort;
+    }
     investableAfterCosts = 0;
   }
 
@@ -1083,8 +1292,9 @@ function runYear(){
   let totalAssets = PRODUCTS.reduce((s,p)=>s+state.balances[p.id],0);
   const totalGain = PRODUCTS.reduce((s,p)=>s+gains[p.id],0);
 
-  const yearReturnPct = balanceAfterContribution>0 ? totalGain/balanceAfterContribution*100 : 0;
-  const yearRealReturnPct = ((1+yearReturnPct/100)/(1+state.inflationRate/100)-1)*100;
+  const hasInvestedPrincipal = balanceAfterContribution > 0.01;
+  const yearReturnPct = hasInvestedPrincipal ? totalGain/balanceAfterContribution*100 : null;
+  const yearRealReturnPct = yearReturnPct===null ? null : ((1+yearReturnPct/100)/(1+state.inflationRate/100)-1)*100;
 
   // --- 課税口座（NISA/iDeCo以外）の運用益に譲渡益税を適用 ---
   const shelteredRatio = balanceAfterContribution>0 ? Math.min(1, (state.nisaBalance+state.idecoBalance)/balanceAfterContribution) : 0;
@@ -1094,14 +1304,14 @@ function runYear(){
   if (capitalGainsTax>0){ liquidateFromPortfolio(capitalGainsTax); totalAssets = PRODUCTS.reduce((s,p)=>s+state.balances[p.id],0); }
 
   // NISA・iDeCo残高にも同じ利回りを適用（非課税で運用）
-  state.nisaBalance *= (1+yearReturnPct/100);
-  state.idecoBalance *= (1+yearReturnPct/100);
+  state.nisaBalance *= (1+(yearReturnPct||0)/100);
+  state.idecoBalance *= (1+(yearReturnPct||0)/100);
 
   const totalTaxSavingsThisYear = furusatoTaxSavings + idecoTaxSavings + nisaCapitalGainsTaxSavings;
   state.cumulativeTaxSavings += totalTaxSavingsThisYear;
 
   const realValue = totalAssets / Math.pow(1+state.inflationRate/100, state.year);
-  const netWorth = totalAssets - (state.mortgage ? state.mortgage.balance : 0) + state.idecoBalance;
+  const netWorth = totalAssets - (state.mortgage ? state.mortgage.balance : 0) - state.debtBalance + state.idecoBalance;
 
   state.futsuOnlyBalance = (state.futsuOnlyBalance + investableFinal) * (1 + simResult.returns.futsu);
   const futsuOnlyReal = state.futsuOnlyBalance / Math.pow(1+state.inflationRate/100, state.year);
@@ -1115,25 +1325,33 @@ function runYear(){
   const lifeEvents = [];
   if (marriageTriggered) lifeEvents.push(`結婚しました（結婚費用 ${fmt(weddingCostThisYear)}万円）。以降、配偶者の収入も合算した「世帯」の家計・資産として管理します`);
   if (childBirthsThisYear>0) lifeEvents.push(`${state.activeChildren.length===childBirthsThisYear?'第1子':'子供'}が誕生しました（出産費用 ${fmt(birthCostThisYear)}万円、育児休業給付あり）`);
+  if (univEntranceFeeThisYear>0.01) lifeEvents.push(`お子さんが大学に入学しました（入学金 ${fmt(univEntranceFeeThisYear)}万円）`);
   if (homeBoughtThisYear) lifeEvents.push(`住宅を購入しました：${REGION_LABELS[state.homeRegion]}・${AREA_LABELS[state.homeArea]}の${TYPE_LABELS[state.homeType]}（${fmt(homePriceThisYear)}万円、頭金${fmt(homeDownPaymentThisYear)}万円）`);
   if (homePostponedThisYear) lifeEvents.push(`頭金が不足しているため、住宅購入を1年延期しました`);
+  if (newDebtThisYear>0.01) lifeEvents.push(`貯蓄を使い切っても支出を賄いきれず、${fmt(newDebtThisYear)}万円を借入で補いました（年利${(DEBT_INTEREST_RATE*100).toFixed(0)}%）`);
+  if (debtRepaymentThisYear>0.01 && state.debtBalance<=0.01) lifeEvents.push(`借入を完済しました`);
   if (emergencyTriggered){
-    lifeEvents.push(`不慮のけが・病気により、突発的な医療費 ${fmt(emergencyCostThisYear)}万円が発生しました`);
+    const who = [];
+    if (playerEmergency) who.push('本人');
+    if (spouseEmergency) who.push('配偶者');
+    if (childEmergencyCount>0) who.push(`子供${childEmergencyCount}人`);
+    lifeEvents.push(`不慮のけが・病気（${who.join('・')}）により、突発的な医療費 ${fmt(emergencyCostThisYear)}万円が発生しました`);
     state.emergencyEventCount = (state.emergencyEventCount||0) + 1;
     state.emergencyEventTotalCost = (state.emergencyEventTotalCost||0) + emergencyCostThisYear;
   }
 
   state.history.push({
     year: state.year, age, gross, spouseGross, tx, spouseTx, netIncomeTotal,
-    investable: investableFinal, livingAnnual, childcareAnnual, contributions, gains,
+    investable: investableFinal, livingAnnual, childcareAnnual, leisureAnnual, contributions, gains,
     totalAssets, totalGain, realValue, event: simResult.eventText, isCrash: simResult.isCrash,
     yearReturnPct, yearRealReturnPct,
     futsuOnlyBalance: state.futsuOnlyBalance, futsuOnlyReal,
     cumNominalReturnPct, cumRealReturnPct,
-    macroFactor: simResult.macroFactor, inflationFactor,
+    macroFactor: simResult.macroFactor, inflationFactor, lifestyleMultiplier,
     balances: Object.fromEntries(PRODUCTS.map(p=>[p.id, state.balances[p.id]])),
     lifeEvents, married: state.married,
     mortgageBalance: state.mortgage ? state.mortgage.balance : 0,
+    debtBalance: state.debtBalance, newDebtThisYear, debtInterestThisYear, debtRepaymentThisYear,
     idecoContribution, capitalGainsTax, shelteredRatio,
     nisaContributionThisYear, nisaBalance: state.nisaBalance, idecoBalance: state.idecoBalance,
     netWorth, furusatoTaxSavings, idecoTaxSavings, nisaCapitalGainsTaxSavings, totalTaxSavingsThisYear,
@@ -1142,6 +1360,77 @@ function runYear(){
   });
 
   goto('yearResult');
+}
+
+function setEduChoice(i, value){
+  state.pendingEducationChoices[i].selected = value;
+  render();
+}
+function confirmEducationChoices(){
+  const pending = state.pendingEducationChoices;
+  if (pending.some(p=>!p.selected)){ alert('すべての進学先を選択してください。'); return; }
+  pending.forEach(p=>{
+    const c = state.activeChildren[p.childIndex];
+    if (p.type==='ms') c.msTrack = p.selected;
+    if (p.type==='hs') c.hsTrack = p.selected;
+    if (p.type==='univ') c.univTrack = p.selected;
+  });
+  const yip = state.yearInProgress;
+  state.pendingEducationChoices = [];
+  state.yearInProgress = null;
+  finishYearComputation(yip.age, yip.marriageTriggered, yip.childBirthsThisYear);
+}
+
+function renderEducationChoice(){
+  root().innerHTML = `
+    <div class="section-label"><span class="num">🎓</span>進学の選択</div>
+    <p style="font-size:13px;color:var(--paper-mute);margin-top:-6px;">お子さんが進学のタイミングを迎えました。進路を選んでください。</p>
+    ${state.pendingEducationChoices.map((p,i)=>renderOneEducationChoice(p,i)).join('')}
+    <div class="actions">
+      <button class="btn gold" id="btn-confirm-edu" onclick="confirmEducationChoices()">決定して家計を計算 →</button>
+    </div>
+  `;
+}
+function eduChoiceBtn(i, value, label, selected){
+  const sel = selected===value ? 'selected' : '';
+  return `<button type="button" class="choice-btn ${sel}" onclick="setEduChoice(${i}, '${value}')">${label}</button>`;
+}
+function renderOneEducationChoice(p, i){
+  const childNum = p.childIndex+1;
+  if (p.type==='ms'){
+    return `
+      <div class="field">
+        <label>${childNum}人目のお子さん：中学校の進路</label>
+        <div class="choice-group">
+          ${eduChoiceBtn(i,'public','公立（年間約'+CHILD_COST_MS.public+'万円）',p.selected)}
+          ${eduChoiceBtn(i,'private','私立（年間約'+CHILD_COST_MS.private+'万円）',p.selected)}
+        </div>
+      </div>`;
+  }
+  if (p.type==='hs'){
+    return `
+      <div class="field">
+        <label>${childNum}人目のお子さん：高校の進路</label>
+        <div class="choice-group">
+          ${eduChoiceBtn(i,'public','公立（年間約'+CHILD_COST_HS.public+'万円）',p.selected)}
+          ${eduChoiceBtn(i,'private','私立（年間約'+CHILD_COST_HS.private+'万円）',p.selected)}
+        </div>
+      </div>`;
+  }
+  if (p.type==='univ'){
+    return `
+      <div class="field">
+        <label>${childNum}人目のお子さん：大学進学</label>
+        <div class="choice-group">
+          ${eduChoiceBtn(i,'none','進学しない',p.selected)}
+          ${eduChoiceBtn(i,'public_home','国公立・自宅（年間約'+CHILD_COST_UNIV.public_home+'万円＋入学金'+UNIV_ENTRANCE_FEE.public_home+'万円）',p.selected)}
+          ${eduChoiceBtn(i,'public_away','国公立・下宿（年間約'+CHILD_COST_UNIV.public_away+'万円＋入学金'+UNIV_ENTRANCE_FEE.public_away+'万円）',p.selected)}
+          ${eduChoiceBtn(i,'private_home','私立・自宅（年間約'+CHILD_COST_UNIV.private_home+'万円＋入学金'+UNIV_ENTRANCE_FEE.private_home+'万円）',p.selected)}
+          ${eduChoiceBtn(i,'private_away','私立・下宿（年間約'+CHILD_COST_UNIV.private_away+'万円＋入学金'+UNIV_ENTRANCE_FEE.private_away+'万円）',p.selected)}
+        </div>
+      </div>`;
+  }
+  return '';
 }
 
 function renderYearResult(){
@@ -1167,9 +1456,11 @@ function renderYearResult(){
     ${rec.married ? `<div class="ledger-line"><span>配偶者の年収（税引前）</span><span class="amt">${fmt(rec.spouseGross)} 万円</span></div>` : ''}
     <div class="ledger-line"><span>社会保険料</span><span class="amt neg">-${fmt(rec.tx.shakaiHoken + (rec.spouseTx?rec.spouseTx.shakaiHoken:0))} 万円</span></div>
     <div class="ledger-line"><span>所得税・住民税</span><span class="amt neg">-${fmt(rec.tx.totalTax + (rec.spouseTx?rec.spouseTx.totalTax:0))} 万円</span></div>
-    <div class="ledger-line"><span>${state.homePurchased && state.mortgage ? '住宅ローン返済・生活費' : '家賃・生活費'}${state.furusato>0?'・寄付':''}${rec.inflationFactor>1.001?`<span style="font-size:10.5px;color:var(--paper-mute);">（物価水準 ${(rec.inflationFactor*100).toFixed(0)}%）</span>`:''}</span><span class="amt neg">-${fmt(rec.livingAnnual+state.furusato)} 万円</span></div>
+    <div class="ledger-line"><span>${state.homePurchased && state.mortgage ? '住宅ローン返済・生活費' : '家賃・生活費'}${state.furusato>0?'・寄付':''}${(rec.inflationFactor>1.001||rec.lifestyleMultiplier>1.001)?`<span style="font-size:10.5px;color:var(--paper-mute);">（物価水準 ${(rec.inflationFactor*100).toFixed(0)}%${rec.lifestyleMultiplier>1.001?` ・生活水準 ${(rec.lifestyleMultiplier*100).toFixed(0)}%`:''}）</span>`:''}</span><span class="amt neg">-${fmt(rec.livingAnnual+state.furusato)} 万円</span></div>
     ${rec.childcareAnnual>0 ? `<div class="ledger-line"><span>養育費（子供${state.activeChildren.length}人）</span><span class="amt neg">-${fmt(rec.childcareAnnual)} 万円</span></div>` : ''}
+    <div class="ledger-line"><span>遊興費（旅行・趣味・交際${state.married||state.activeChildren.length>0?'・家族分含む':''}）</span><span class="amt neg">-${fmt(rec.leisureAnnual)} 万円</span></div>
     ${rec.idecoContribution>0 ? `<div class="ledger-line"><span>iDeCo拠出（所得控除あり・目標額には含めず）</span><span class="amt neg">-${fmt(rec.idecoContribution)} 万円</span></div>` : ''}
+    ${rec.debtRepaymentThisYear>0.01 ? `<div class="ledger-line"><span>借入返済（利息${fmt(rec.debtInterestThisYear)}万円込み）</span><span class="amt neg">-${fmt(rec.debtRepaymentThisYear)} 万円</span></div>` : ''}
     <div class="ledger-line"><span><b>今年の投資・貯蓄額</b></span><span class="amt"><b>${fmt(rec.investable)} 万円</b></span></div>
     <div class="ledger-line">
       <span>運用による増減（今年の利回り）</span>
@@ -1182,11 +1473,11 @@ function renderYearResult(){
       <span class="amt">${fmt(rec.totalAssets)} 万円</span>
     </div>
     <div style="font-size:11.5px;color:var(--paper-mute);text-align:right;margin-top:2px;">
-      インフレ調整後（実質価値）: ${fmt(rec.realValue)} 万円${state.homePurchased?` ／ 住宅ローン残高: ${fmt(rec.mortgageBalance)}万円`:''}
+      インフレ調整後（実質価値）: ${fmt(rec.realValue)} 万円${state.homePurchased?` ／ 住宅ローン残高: ${fmt(rec.mortgageBalance)}万円`:''}${rec.debtBalance>0.5?` ／ 借入残高: ${fmt(rec.debtBalance)}万円`:''}
     </div>
-    ${(state.homePurchased || rec.idecoBalance>0.5) ? `
+    ${(state.homePurchased || rec.idecoBalance>0.5 || rec.debtBalance>0.5) ? `
     <div class="ledger-line" style="margin-top:6px;">
-      <span>実質的な純資産${state.homePurchased?'（住宅ローン残高を差引）':''}${rec.idecoBalance>0.5?'（iDeCo残高を加算）':''}</span>
+      <span>${netWorthLabel(rec)}</span>
       <span class="amt ${rec.netWorth>=0?'pos':'neg'}">${fmt(rec.netWorth)} 万円</span>
     </div>` : ''}
 
@@ -1223,14 +1514,27 @@ function renderYearResult(){
       `).join('')}
     </div>
 
-    <canvas id="assetChart" height="90"></canvas>
-    <canvas id="allocChart" height="90" style="margin-top:8px;"></canvas>
+    <div style="height:220px;"><canvas id="assetChart"></canvas></div>
+    <div style="height:220px;margin-top:8px;"><canvas id="allocChart"></canvas></div>
 
     ${isRebalanceYear ? `
       <div class="preview-box" style="margin-top:18px;">
         <b>${rec.year}年目：資産組み替えのタイミングです。</b> 現在の配分比率を確認し、必要であれば見直してください。
       </div>
       ${renderAllocTable()}
+      <div class="field" style="margin-top:16px;">
+        <label>遊興費の見直し（万円／年・本人分）</label>
+        <div class="row2">
+          <div><label style="font-weight:400;">旅行費</label>
+            <input type="number" class="alloc-input" style="width:100%;" value="${state.travelCost}" min="0" step="5" oninput="state.travelCost=Number(this.value)||0;">
+          </div>
+          <div><label style="font-weight:400;">趣味費</label>
+            <input type="number" class="alloc-input" style="width:100%;" value="${state.hobbyCost}" min="0" step="5" oninput="state.hobbyCost=Number(this.value)||0;">
+          </div>
+        </div>
+        <label style="margin-top:8px;">交際費</label>
+        <input type="number" class="alloc-input" style="width:100%;" value="${state.socialCost}" min="0" step="5" oninput="state.socialCost=Number(this.value)||0;">
+      </div>
       <div class="actions">
         <button class="btn gold" id="btn-continue" onclick="confirmRebalanceAndContinue()">この配分で次の年へ →</button>
       </div>
@@ -1300,6 +1604,7 @@ function drawChart(){
     },
     options:{
       responsive:true,
+      maintainAspectRatio:false,
       plugins:{
         title:{ display:true, text:'資産の推移（実際の運用 vs 普通預金だけの場合）', color:'#241f18', font:{ family:'Shippori Mincho', size:13 } },
         legend:{ labels:{ color:'#241f18', font:{ family:'Noto Sans JP', size:11 } } },
@@ -1335,6 +1640,7 @@ function drawAllocChart(){
     },
     options:{
       responsive:true,
+      maintainAspectRatio:false,
       plugins:{
         title:{ display:true, text:'ポートフォリオ構成の推移（万円）', color:'#241f18', font:{ family:'Shippori Mincho', size:13 } },
         legend:{ position:'bottom', labels:{ boxWidth:10, color:'#241f18', font:{ family:'Noto Sans JP', size:10 } } },
@@ -1364,6 +1670,7 @@ function renderLifeSummary(){
       <b>ライフイベントの結果</b>：${items.join(' ／ ')}
       ${state.homePurchased ? `<br>住宅ローン残高（ゴール時点）: ${fmt(lastRec.mortgageBalance)}万円（目標資産額には含まれていません）` : ''}
       ${state.emergencyEventCount>0 ? `<br>突発的な医療費（けが・病気）：${state.emergencyEventCount}回発生、合計 ${fmt(state.emergencyEventTotalCost)}万円` : ''}
+      ${state.debtBalance>0.5 ? `<br><span style="color:var(--red-700);">借入残高（ゴール時点、年利${(DEBT_INTEREST_RATE*100).toFixed(0)}%）: ${fmt(state.debtBalance)}万円 — 支出が貯蓄を上回り続けています</span>` : ''}
     </div>
   `;
 }
@@ -1382,9 +1689,9 @@ function renderFinal(){
       <div style="font-size:12px;color:var(--paper-mute);margin-top:2px;">
         インフレ調整後の実質価値: ${fmt(rec.realValue)}万円
       </div>
-      ${(state.homePurchased || rec.idecoBalance>0.5) ? `
+      ${(state.homePurchased || rec.idecoBalance>0.5 || rec.debtBalance>0.5) ? `
       <div style="font-size:13px;margin-top:8px;padding-top:8px;border-top:1px dotted var(--paper-line);">
-        実質的な純資産${state.homePurchased?'（住宅ローン残高を差引・':'（'}${rec.idecoBalance>0.5?'iDeCo残高を加算）':'）'}:
+        ${netWorthLabel(rec)}:
         <b style="font-size:16px;">${fmt(rec.netWorth)}万円</b>
       </div>` : ''}
     </div>
@@ -1418,12 +1725,12 @@ function renderFinal(){
       ${rec.idecoBalance>0.5 ? `<div class="compare-row muted"><span>iDeCo残高（別枠・目標資産額には含まず）</span><span class="amt">${fmt(rec.idecoBalance)}万円</span></div>` : ''}
     </div>
 
-    <canvas id="assetChart" height="100"></canvas>
-    <canvas id="allocChart" height="100" style="margin-top:14px;"></canvas>
+    <div style="height:300px;"><canvas id="assetChart"></canvas></div>
+    <div style="height:300px;margin-top:14px;"><canvas id="allocChart"></canvas></div>
 
     <div class="section-label" style="margin-top:20px;"><span class="num">DATA</span>年ごとの運用利回り（名目）</div>
     <div class="yearly-returns">
-      ${state.history.map(h=>`<span class="yr-pct ${h.yearReturnPct>=0?'pos':'neg'}">${h.year}年目 ${fmtPct(h.yearReturnPct)}</span>`).join('')}
+      ${state.history.map(h=>`<span class="yr-pct ${h.yearReturnPct===null?'':(h.yearReturnPct>=0?'pos':'neg')}">${h.year}年目 ${fmtPct(h.yearReturnPct)}</span>`).join('')}
     </div>
     <div class="hint" style="margin-top:6px;">
       プラスの年もマイナスの年も混在しているのは、毎年の市況を確率的に変動させているためです（同じ設定でも次回はまったく違う推移になります）。
@@ -1456,6 +1763,7 @@ function render(){
     setupEvents: renderSetupEvents,
     setup4: renderSetup4,
     yearResult: renderYearResult,
+    educationChoice: renderEducationChoice,
     final: renderFinal,
   };
   (map[state.screen]||renderTitle)();
